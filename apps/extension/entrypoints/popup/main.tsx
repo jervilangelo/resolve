@@ -32,7 +32,7 @@ function Popup() {
         </div>
         <section aria-label="AI Blur" className="space-y-2 rounded-xl border p-3">
           <h2 className="text-sm font-semibold">AI Blur</h2>
-          <MediaFilterPanel />
+          <MediaFilterPanel compact />
         </section>
         <button
           type="button"

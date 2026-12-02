@@ -56,7 +56,7 @@ export function MediaFilterLine() {
 }
 
 /** Options-page controls for the on-device media filter. */
-export function MediaFilterPanel() {
+export function MediaFilterPanel({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<FilterStateMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +124,7 @@ export function MediaFilterPanel() {
         </p>
       )}
 
-      {settings.enabled && (
+      {!compact && settings.enabled && (
         <>
           <fieldset className="space-y-2" disabled={busy}>
             <legend className="font-medium">Sensitivity</legend>
@@ -173,20 +173,25 @@ export function MediaFilterPanel() {
         </>
       )}
 
-      <p className="text-muted-foreground text-xs">
-        Checked by an AI model on this device. Nothing is uploaded, stored or shared.
-      </p>
-      <details className="text-muted-foreground text-xs">
-        <summary className="text-foreground cursor-pointer font-medium">
-          How blurring works, and its limits
-        </summary>
-        <p className="mt-2">
-          The model makes mistakes: some sensitive media will not be blurred, and some safe media
-          will be. Images drawn as page backgrounds or on canvases are not checked, and video is
-          checked a few times per second at most. Media starts blurred and appears once checked, so
-          pages may look blurred for a moment. Changes apply to pages you open or reload.
-        </p>
-      </details>
+      {!compact && (
+        <>
+          <p className="text-muted-foreground text-xs">
+            Checked by an AI model on this device. Nothing is uploaded, stored or shared.
+          </p>
+          <details className="text-muted-foreground text-xs">
+            <summary className="text-foreground cursor-pointer font-medium">
+              How blurring works, and its limits
+            </summary>
+            <p className="mt-2">
+              The model makes mistakes: some sensitive media will not be blurred, and some safe
+              media will be. Images drawn as page backgrounds or on canvases are not checked, and
+              video is checked a few times per second at most. Media starts blurred and appears once
+              checked, so pages may look blurred for a moment. Changes apply to pages you open or
+              reload.
+            </p>
+          </details>
+        </>
+      )}
     </div>
   );
 }
