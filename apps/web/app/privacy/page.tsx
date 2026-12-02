@@ -47,11 +47,15 @@ export default function PrivacyPage() {
       </Section>
       <Section title="Data from older versions">
         <p>
-          Resolve has discontinued authentication and Accountability Mode. Older versions could
-          store account details, group memberships and alert settings on AWS. The current extension
-          removes those features and clears their local state when it updates. Contact me with
-          requests about previously collected data. I’ll confirm what remains and how the request
-          can be handled.
+          Resolve has discontinued authentication and Accountability Mode. The former production
+          services that held accounts, group memberships, alert settings, and avatars were deleted
+          on 2 December 2026. Resolve did not create a user-data export during shutdown. Copies of
+          emails already delivered may still be in the recipients’ mailboxes.
+        </p>
+        <p>
+          Updating to Resolve 0.6.1 clears the extension’s old account and group settings when it
+          starts. Your local AI Blur and Focus settings are kept when you update the same
+          installation.
         </p>
       </Section>
       <Section title="Contact">
