@@ -28,14 +28,15 @@ export default function PrivacyPage() {
       <Section title="AI Blur">
         <p>
           The model ships with the extension. It checks images and supported video frames on your
-          device. Resolve does not upload media for analysis. If the browser cannot read an image?s
+          device. Resolve does not upload media for analysis. If the browser cannot read an image’s
           pixels in the page, the extension may request the image from its original host without
           credentials or a referrer. The host can see that request.
         </p>
         <p>
-          AI Blur asks for site access so it can inspect pages you visit. Focus Mode can use
-          optional site access to show the Resolve block screen. You can manage these permissions in
-          the browser.
+          Resolve 0.6.2 requests access to all sites at installation so AI Blur can work by default
+          and website restrictions can show Resolve’s block pages. Earlier versions ask for site
+          access when you enable these features. You can manage site access in the browser’s
+          extension settings.
         </p>
       </Section>
       <Section title="The website and downloads">
