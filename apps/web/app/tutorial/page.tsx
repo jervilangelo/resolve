@@ -263,9 +263,9 @@ export default function TutorialPage() {
             <Shot
               src="blur-settings.png"
               width={624}
-              height={500}
-              alt="The Media blurring settings: Blur sensitive images and videos turned on, Status On, Sensitivity options Strict, Balanced (selected) and Relaxed, and Media that can’t be checked set to Keep it blurred (safer)."
-              caption="Media blurring turned on with the recommended Balanced sensitivity."
+              height={217}
+              alt="The AI Blur settings with the blur checkbox off and an explanation of on-device processing."
+              caption="Open Settings to turn on AI Blur and choose your sensitivity."
             />
             <p>
               What you will see: images start blurred and clear within a moment once they are
@@ -307,9 +307,9 @@ export default function TutorialPage() {
               <Shot
                 narrow
                 src="focus-running.png"
-                width={320}
-                height={312}
-                alt="The Focus Mode panel while running: the On badge, a large 24:58 countdown, a progress bar, 5 sites blocked, the end time, and an End early link."
+                width={262}
+                height={212}
+                alt="The Focus Mode panel while running: the On badge, a large countdown, a progress bar, 5 sites blocked, the end time, and an End early link."
                 caption="A running session shows the time left and when it ends."
               />
               <div className="space-y-4">

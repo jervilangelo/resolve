@@ -189,7 +189,7 @@ test('the filter is off until the user turns it on in settings', async () => {
   await expect(
     options
       .locator('section', {
-        has: options.getByRole('heading', { name: 'Media blurring', exact: true }),
+        has: options.getByRole('heading', { name: 'AI Blur', exact: true }),
       })
       .getByRole('status')
       .filter({ hasText: 'Status:' }),
@@ -273,7 +273,7 @@ test('turning the filter off stops it on newly opened pages', async () => {
   await expect(
     options
       .locator('section', {
-        has: options.getByRole('heading', { name: 'Media blurring', exact: true }),
+        has: options.getByRole('heading', { name: 'AI Blur', exact: true }),
       })
       .getByRole('status')
       .filter({ hasText: 'Status:' }),

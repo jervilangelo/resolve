@@ -188,7 +188,7 @@ export function compileFocusRules(
       id: FOCUS_RULE_ID,
       priority: FOCUS_PRIORITY,
       action:
-        focusPage && (settings.customDomains?.length ?? 0) === 0
+        focusPage && settings.customDomains.length === 0
           ? { type: 'redirect', redirect: { extensionPath: FOCUS_PAGE } }
           : { type: 'block' },
       condition: {

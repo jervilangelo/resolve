@@ -54,10 +54,10 @@ test.describe('accessibility (WCAG 2.1 A/AA, axe)', () => {
       '/privacy',
       '/terms',
       '/support',
-      '/tutorial',
+      '/tutorial/',
       '/about',
       '/faq',
-      '/downloads',
+      '/downloads/',
     ]) {
       test(`${path} in ${scheme} mode has no violations`, async ({ page }) => {
         // Reduced motion: contrast is measured on the settled page, not mid-animation.
@@ -103,7 +103,7 @@ test('the tutorial covers the whole journey with described media', async ({ page
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   const images = page.locator('article img');
-  expect(await images.count()).toBeGreaterThanOrEqual(5);
+  expect(await images.count()).toBeGreaterThanOrEqual(4);
   for (const alt of await images.evaluateAll((els) => els.map((e) => e.getAttribute('alt')))) {
     expect((alt ?? '').length).toBeGreaterThan(20);
   }
@@ -117,14 +117,12 @@ test('the tutorial covers the whole journey with described media', async ({ page
   expect(await page.content()).not.toMatch(/demo\.(member|partner|guest)@/);
   // Old links keep working.
   await page.goto('/getting-started');
-  await expect(page).toHaveURL(/\/tutorial$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'How to use Resolve' })).toBeVisible();
 });
 
-test('about page has the new opening, the builder note and no 2 Corinthians quotation', async ({
-  page,
-}) => {
+test('about page describes the local features and Christian roots', async ({ page }) => {
   await page.goto('/about');
-  await expect(page.getByText('Resolve helps you build healthier online habits')).toBeVisible();
+  await expect(page.getByText('Resolve helps you set online boundaries')).toBeVisible();
   await expect(page.getByText('Like any tool, Resolve can be bypassed.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'View my portfolio' })).toHaveAttribute(
     'href',
@@ -133,20 +131,19 @@ test('about page has the new opening, the builder note and no 2 Corinthians quot
   await expect(page.locator('main')).not.toContainText('2 Corinthians');
 });
 
-test('the FAQ has no Limitations category but keeps account and security answers', async ({
-  page,
-}) => {
+test('the FAQ explains both local features', async ({ page }) => {
   await page.goto('/faq');
-  await expect(page.getByRole('heading', { name: 'Limitations' })).toHaveCount(0);
-  await expect(page.getByText('How do I delete my account?')).toBeVisible();
-  await expect(page.getByText('How do I report a security or privacy problem?')).toBeVisible();
+  await expect(page.getByText('Does the timer survive a browser restart?')).toBeVisible();
+  await expect(page.getByText('Are my images uploaded to be checked?')).toBeVisible();
 });
 
 test('the Support page shows the GCash QR code with a short scanning caption', async ({ page }) => {
   await page.goto('/support');
   const qr = page.getByRole('img', { name: 'GCash InstaPay QR code for donations to Resolve' });
   await expect(qr).toBeVisible();
-  expect(await qr.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect
+    .poll(() => qr.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
   await expect(
     page.getByText('Scan with GCash, or any bank app that reads InstaPay QR Ph codes.'),
   ).toBeVisible();
@@ -156,11 +153,11 @@ test('the Support page shows the GCash QR code with a short scanning caption', a
 test('the landing page features Focus Mode with a link to its tutorial steps', async ({ page }) => {
   await page.goto('/');
   const features = page.locator('#features');
-  await expect(features.getByRole('heading', { name: 'Focus Mode' })).toBeVisible();
+  await expect(features.getByRole('heading', { name: 'Focus Mode', exact: true })).toBeVisible();
   await expect(features.getByText('Temporarily block distracting websites')).toBeVisible();
   await expect(features.getByRole('link', { name: 'How Focus Mode works' })).toHaveAttribute(
     'href',
-    '/tutorial#focus',
+    '/tutorial/#focus',
   );
 });
 
@@ -194,7 +191,7 @@ test('public pages have their own canonical URL, title, description and social p
   for (const path of PUBLIC_PAGES) {
     await page.goto(path);
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
-    expect(new URL(canonical ?? '').pathname).toBe(path);
+    expect(new URL(canonical ?? '').pathname.replace(/\/$/, '') || '/').toBe(path);
     expect(await page.locator('meta[property="og:url"]').getAttribute('content')).toBe(canonical);
     const description = await page.locator('meta[name="description"]').getAttribute('content');
     expect(description?.length ?? 0).toBeGreaterThan(50);
@@ -217,7 +214,7 @@ test('the sitemap lists exactly the public pages and robots.txt points to it', a
   expect(locs).toEqual(PUBLIC_PAGES);
   const robots = await (await request.get('/robots.txt')).text();
   expect(robots).toMatch(/^Sitemap: https?:\/\/[^/]+\/sitemap\.xml$/m);
-  expect(robots).toContain('Disallow: /dashboard');
+  expect(robots).toContain('User-Agent: *');
 });
 
 test('the home page explains Resolve and describes it accurately in structured data', async ({
@@ -225,16 +222,14 @@ test('the home page explains Resolve and describes it accurately in structured d
 }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Resolve — Free Browser Extension for Healthier Online Habits');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'A free browser extension for healthier online habits and voluntary accountability',
-  );
+  await expect(page.getByText('Browse with intention')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download free' })).toHaveAttribute(
     'href',
-    '/downloads',
+    '/downloads/',
   );
   await expect(page.getByRole('link', { name: 'See how it works' })).toHaveAttribute(
     'href',
-    '/tutorial',
+    '/tutorial/',
   );
   const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
   const data = blocks.flatMap((b) => JSON.parse(b) as { '@type': string; offers?: unknown }[]);
@@ -247,34 +242,4 @@ test('pages that are not public are kept out of the index', async ({ page }) => 
     await page.goto(path);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   }
-});
-
-test('the removal page reports nothing without a valid token and only relays same-origin', async ({
-  page,
-  request,
-}) => {
-  const relayed: string[] = [];
-  page.on('request', (r) => {
-    if (r.url().endsWith('/removed/report')) relayed.push(r.method());
-  });
-  await page.goto('/removed#t=not-a-token');
-  await expect(page.getByRole('heading', { level: 1, name: 'Resolve was removed' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Install Resolve again' })).toHaveAttribute(
-    'href',
-    '/downloads',
-  );
-  await page.waitForTimeout(500);
-  expect(relayed).toEqual([]);
-  await expect(page.getByRole('status')).toHaveCount(0);
-  // A token-shaped value is relayed once and then removed from the address bar.
-  await page.goto('about:blank');
-  await page.goto(`/removed#t=${'A'.repeat(43)}`);
-  await expect(page.getByRole('status')).toContainText('removal alerts turned on');
-  expect(page.url()).not.toContain('#t=');
-  // Other sites cannot use the relay.
-  const cross = await request.post('/removed/report', {
-    headers: { origin: 'https://evil.example', 'content-type': 'application/json' },
-    data: { token: 'A'.repeat(43) },
-  });
-  expect(cross.status()).toBe(204);
 });

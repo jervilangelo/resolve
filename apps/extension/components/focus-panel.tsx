@@ -434,7 +434,9 @@ export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
               placeholder="example.com"
               rows={3}
               value={domainDraft ?? customDomains.join('\n')}
-              onChange={(event) => setDomainDraft(event.target.value)}
+              onChange={(event) => {
+                setDomainDraft(event.target.value);
+              }}
             />
           </label>
           <p className="text-muted-foreground text-xs">
