@@ -132,6 +132,7 @@ export default defineBackground(() => {
   // Dynamic rules and IndexedDB survive extension updates. Remove retired cloud state
   // while preserving the Focus rule and local preferences.
   const cleanup = async () => {
+    if (await privateStore.get('cloudRetirementComplete')) return;
     if (dnrApi) {
       const rules = await dnrApi.getDynamicRules();
       const removeRuleIds = rules.filter(({ id }) => id >= 1 && id <= 99_999).map(({ id }) => id);
@@ -140,7 +141,6 @@ export default defineBackground(() => {
     await Promise.all([
       browser.alarms.clear('rules-sync'),
       browser.alarms.clear('installation-checkin'),
-      browser.runtime.setUninstallURL(''),
       ...[
         'session',
         'pendingRevocations',
@@ -153,8 +153,16 @@ export default defineBackground(() => {
         'installationPending',
       ].map((key) => privateStore.remove(key)),
     ]);
+    try {
+      await browser.runtime.setUninstallURL('');
+    } catch (error) {
+      console.error('Could not clear the legacy uninstall URL', error);
+    }
+    await privateStore.set('cloudRetirementComplete', true);
   };
-  browser.runtime.onInstalled.addListener(() => void cleanup().catch(console.error));
+  // Reloading an unpacked extension can skip the update event. Check on worker startup and
+  // record completion only after cleanup succeeds so the next start can retry.
+  void cleanup().catch(console.error);
 
   // Focus Mode is local and needs no account: restore its rules on every worker start, and switch
   // between the Focus page and a plain block when site access is granted or withdrawn.
