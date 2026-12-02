@@ -22,7 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      actions: read
       contents: read
       pages: write
       id-token: write
@@ -44,20 +43,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           NEXT_PUBLIC_SITE_URL: https://getresolved.site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/out
-      - name: Wait for the uploaded Pages artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages"
-          for attempt in {1..10}; do
-            if [[ "$(gh api "$endpoint" --jq '.total_count')" == 1 ]]; then
-              exit 0
-            fi
-            sleep 4
-          done
-          exit 1
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
