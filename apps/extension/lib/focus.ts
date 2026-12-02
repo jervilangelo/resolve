@@ -7,6 +7,7 @@
 
 import { normalizeDomain } from '@resolve/domain-policy';
 import { z } from 'zod';
+import { FOCUS_MODE_BLOCKLIST, OPTIONAL_SERVICES, SERVICES, normalizedDomains } from './blocklists';
 import type { PrivateStore } from './private-store';
 
 /** Local, timed blocking of top-level navigations using persistent dynamic rules. */
@@ -14,28 +15,6 @@ export const FOCUS_RULE_ID = 100_001;
 const FOCUS_RANGE = { min: 100_000, max: 100_999 } as const;
 const FOCUS_PRIORITY = 1;
 export const FOCUS_PAGE = '/focus.html';
-
-export const MANDATORY_SERVICES = ['facebook', 'instagram', 'x', 'tiktok', 'reddit'] as const;
-export const OPTIONAL_SERVICES = ['youtube', 'netflix', 'twitch'] as const;
-type Service = (typeof MANDATORY_SERVICES)[number] | (typeof OPTIONAL_SERVICES)[number];
-export type OptionalService = (typeof OPTIONAL_SERVICES)[number];
-
-/** Each service's own domains (subdomains are covered by requestDomains). */
-export const SERVICES: Record<Service, { name: string; domains: string[]; except?: string[] }> = {
-  facebook: { name: 'Facebook', domains: ['facebook.com', 'fb.com', 'fb.watch'] },
-  instagram: { name: 'Instagram', domains: ['instagram.com', 'instagr.am'] },
-  x: { name: 'X (Twitter)', domains: ['x.com', 'twitter.com'] },
-  tiktok: { name: 'TikTok', domains: ['tiktok.com'] },
-  reddit: { name: 'Reddit', domains: ['reddit.com', 'redd.it'] },
-  // accounts.youtube.com is part of Google sign-in, so it stays reachable.
-  youtube: {
-    name: 'YouTube',
-    domains: ['youtube.com', 'youtu.be'],
-    except: ['accounts.youtube.com'],
-  },
-  netflix: { name: 'Netflix', domains: ['netflix.com'] },
-  twitch: { name: 'Twitch', domains: ['twitch.tv'] },
-};
 
 /** Session length limits, in minutes. */
 export const FOCUS_MINUTES = { min: 5, max: 240, presets: [15, 25, 30, 45, 60] } as const;
@@ -150,20 +129,19 @@ export interface FocusDeps {
 
 const KEY = 'focus';
 
+const baseDomains = normalizedDomains(FOCUS_MODE_BLOCKLIST);
+
 /** The domains blocked for the given settings, sorted and unique. */
 export function focusDomains(settings: { optional: FocusOptional; customDomains?: string[] }): {
   domains: string[];
   except: string[];
 } {
-  const services: Service[] = [
-    ...MANDATORY_SERVICES,
-    ...OPTIONAL_SERVICES.filter((s) => settings.optional[s]),
-  ];
-  const domains = new Set(settings.customDomains ?? []);
+  const services = OPTIONAL_SERVICES.filter((s) => settings.optional[s]);
+  const domains = new Set([...baseDomains, ...(settings.customDomains ?? [])]);
   const except = new Set<string>();
   for (const s of services) {
-    SERVICES[s].domains.forEach((d) => domains.add(d));
-    SERVICES[s].except?.forEach((d) => except.add(d));
+    normalizedDomains(SERVICES[s].domains).forEach((d) => domains.add(d));
+    normalizedDomains(SERVICES[s].except ?? []).forEach((d) => except.add(d));
   }
   return { domains: [...domains].sort(), except: [...except].sort() };
 }
@@ -172,9 +150,6 @@ export function focusDomains(settings: { optional: FocusOptional; customDomains?
 export function matchPatterns(domains: readonly string[]): string[] {
   return domains.flatMap((d) => [`*://${d}/*`, `*://*.${d}/*`]);
 }
-
-/** Every domain Focus could ever block: what site access is requested for. */
-export const ALL_FOCUS_PATTERNS = matchPatterns(Object.values(SERVICES).flatMap((s) => s.domains));
 
 export function compileFocusRules(
   settings: FocusSettings,
@@ -187,10 +162,9 @@ export function compileFocusRules(
     {
       id: FOCUS_RULE_ID,
       priority: FOCUS_PRIORITY,
-      action:
-        focusPage && settings.customDomains.length === 0
-          ? { type: 'redirect', redirect: { extensionPath: FOCUS_PAGE } }
-          : { type: 'block' },
+      action: focusPage
+        ? { type: 'redirect', redirect: { extensionPath: FOCUS_PAGE } }
+        : { type: 'block' },
       condition: {
         requestDomains: domains,
         ...(except.length > 0 && { excludedRequestDomains: except }),
@@ -217,7 +191,10 @@ export function createFocus(deps: FocusDeps) {
     const parsed = focusSettingsSchema.safeParse(raw);
     if (parsed.success) return parsed.data;
     const legacy = legacySchema.safeParse(raw);
-    if (!legacy.success) return DEFAULT_FOCUS;
+    if (!legacy.success) {
+      await deps.store.set(KEY, DEFAULT_FOCUS);
+      return DEFAULT_FOCUS;
+    }
     const now = deps.now();
     const migrated: FocusSettings = {
       optional: legacy.data.optional,
@@ -291,7 +268,7 @@ export function createFocus(deps: FocusDeps) {
       settings: wanted,
       session: isActive(wanted, now) ? wanted.session : null,
       enforcement: await enforcement(wanted, focusPage, now),
-      focusPage: focusPage && wanted.customDomains.length === 0,
+      focusPage,
       supported: deps.dnr !== null,
     };
   }

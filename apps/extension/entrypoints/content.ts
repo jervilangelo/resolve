@@ -39,7 +39,7 @@ async function classify(source: MediaSource): Promise<Verdict> {
 }
 
 // Registered at runtime (lib/media/registration.ts), only while the on-device media filter is on
-// and the user has granted site access, so the manifest itself requests no host access.
+// and Chrome has granted the site access declared in the manifest.
 export default defineContentScript({
   matches: [],
   registration: 'runtime',

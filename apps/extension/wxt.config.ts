@@ -9,7 +9,20 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
-import { ALL_FOCUS_PATTERNS } from './lib/focus';
+import {
+  DEFAULT_PROTECTION_BLOCKLIST,
+  FOCUS_MODE_BLOCKLIST,
+  SERVICES,
+  defaultProtectionRules,
+  normalizedDomains,
+} from './lib/blocklists';
+
+normalizedDomains([
+  ...FOCUS_MODE_BLOCKLIST,
+  ...Object.values(SERVICES).flatMap(({ domains, except }) => [...domains, ...(except ?? [])]),
+]);
+const ruleFile = 'default-protection.json';
+const protectionRules = defaultProtectionRules(DEFAULT_PROTECTION_BLOCKLIST);
 
 const icons = {
   16: 'icon/icon-16.png',
@@ -44,6 +57,11 @@ export default defineConfig({
   vite: () => ({
     plugins: [tailwindcss(), ownershipBanner()],
   }),
+  hooks: {
+    'build:publicAssets': (_wxt, files) => {
+      files.push({ relativeDest: ruleFile, contents: JSON.stringify(protectionRules) });
+    },
+  },
   manifest: ({ browser, mode }) => ({
     name: 'Resolve',
     author: 'Jervil Angelo De Leon',
@@ -55,13 +73,13 @@ export default defineConfig({
       'alarms',
       ...(browser === 'firefox' ? [] : ['scripting', 'offscreen']),
     ],
-    ...(browser !== 'firefox' && {
-      optional_host_permissions: ['<all_urls>'],
-      // Requested only when the user turns on alerts for blocked visits (Trigger A).
-      // Focus Mode redirects blocked sites to its own page (with site access, see lib/focus.ts).
-      // Visible to these sites only (a redirect needs it); use_dynamic_url would break redirects.
-      web_accessible_resources: [{ resources: ['focus.html'], matches: ALL_FOCUS_PATTERNS }],
-    }),
+    host_permissions: ['<all_urls>'],
+    declarative_net_request: {
+      rule_resources: [{ id: 'default-protection', enabled: true, path: ruleFile }],
+    },
+    web_accessible_resources: [
+      { resources: ['blocked.html', 'focus.html'], matches: ['<all_urls>'] },
+    ],
     // Keep the unpacked IDs stable so existing installations retain local settings.
     ...(mode === 'development' && { key: readFileSync('dev-key.pub.txt', 'utf8').trim() }),
     ...(mode === 'beta' && { key: readFileSync('beta-key.pub.txt', 'utf8').trim() }),

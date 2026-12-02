@@ -6,11 +6,9 @@
  */
 
 import { useEffect, useState } from 'react';
-import { browser } from 'wxt/browser';
 import { send } from '@/lib/client';
 import type { Sensitivity } from '@/lib/media/policy';
 import type { FilterSettings } from '@/lib/media/protocol';
-import { SITE_ACCESS } from '@/lib/media/registration';
 import type { FilterStateMessage } from '@/lib/messages';
 
 const SENSITIVITY_TEXT: Record<Sensitivity, { label: string; detail: string }> = {
@@ -81,21 +79,6 @@ export function MediaFilterPanel() {
     }
   }
 
-  /** The browser shows its own prompt; it must be requested directly from the click. */
-  async function turnOn(settings: FilterSettings) {
-    let granted = false;
-    try {
-      granted = await browser.permissions.request(SITE_ACCESS);
-    } catch {
-      granted = false;
-    }
-    if (!granted) {
-      setError('Media blurring needs access to the pages you visit. It stays off.');
-      return;
-    }
-    await save({ ...settings, enabled: true });
-  }
-
   if (!state) {
     return error ? (
       <p role="alert" className="text-destructive text-sm">
@@ -123,8 +106,7 @@ export function MediaFilterPanel() {
           checked={settings.enabled}
           disabled={busy}
           onChange={(event) => {
-            if (event.target.checked) void turnOn(settings);
-            else void save({ ...settings, enabled: false });
+            void save({ ...settings, enabled: event.target.checked });
           }}
         />
       </div>
@@ -133,15 +115,7 @@ export function MediaFilterPanel() {
       </p>
       {status === 'needsAccess' && (
         <div role="alert" className="text-destructive space-y-1 text-xs">
-          <p>Site access was withdrawn in the browser, so nothing is being blurred.</p>
-          <button
-            type="button"
-            className="underline"
-            disabled={busy}
-            onClick={() => void turnOn(settings)}
-          >
-            Grant access again
-          </button>
+          <p>Allow Resolve to access all sites in Chrome’s extension settings to resume AI Blur.</p>
         </div>
       )}
       {error && (

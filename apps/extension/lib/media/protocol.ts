@@ -50,7 +50,7 @@ export const filterSettingsSchema = z.strictObject({
 export type FilterSettings = z.infer<typeof filterSettingsSchema>;
 
 export const DEFAULT_FILTER_SETTINGS: FilterSettings = {
-  enabled: false,
+  enabled: true,
   sensitivity: 'balanced',
   unverifiable: 'blur',
 };

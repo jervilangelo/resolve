@@ -5,6 +5,9 @@
  * See LICENSE for terms and applicable exceptions.
  */
 
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { defaultProtectionRules } from '../../../apps/extension/lib/blocklists';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -25,6 +28,7 @@ const extensionPath = path.resolve(
  */
 async function withLocalSites<T>(
   run: (context: BrowserContext, base: (host: string) => string) => Promise<T>,
+  buildPath = extensionPath,
 ) {
   const server = createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'text/html' });
@@ -35,8 +39,8 @@ async function withLocalSites<T>(
   const context = await chromium.launchPersistentContext('', {
     ...browserLaunchOptions(),
     args: [
-      `--disable-extensions-except=${extensionPath}`,
-      `--load-extension=${extensionPath}`,
+      `--disable-extensions-except=${buildPath}`,
+      `--load-extension=${buildPath}`,
       `--host-resolver-rules=MAP * 127.0.0.1:${String(port)}`,
     ],
   });
@@ -80,7 +84,7 @@ async function blocked(context: BrowserContext, url: string): Promise<boolean> {
   const page = await context.newPage();
   try {
     await page.goto(url);
-    return false;
+    return /^chrome-extension:\/\/[^/]+\/(?:focus|blocked)\.html/.test(page.url());
   } catch (error) {
     const message = String(error);
     if (message.includes('ERR_BLOCKED_BY_CLIENT')) return true;
@@ -91,92 +95,51 @@ async function blocked(context: BrowserContext, url: string): Promise<boolean> {
   }
 }
 
-test('Focus Mode blocks its sites alongside group rules and turns off without touching them', async () => {
-  await withLocalSites(async (context, url) => {
-    const sw = await worker(context);
-    const extensionId = new URL(sw.url()).host;
-    // Let the extension's startup sync finish (with no group it clears group-range rules).
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    // A group rule exactly as the protection controller installs it (essential services exempt).
-    await sw.evaluate(() =>
-      chrome.declarativeNetRequest.updateDynamicRules({
-        addRules: [
-          {
-            id: 3,
-            priority: 1,
-            action: { type: 'block' },
-            condition: {
-              requestDomains: ['casino.example', 'reddit.com'],
-              excludedRequestDomains: ['youtube.com', 'facebook.com'],
-              resourceTypes: ['main_frame', 'sub_frame'],
-            },
-          },
-        ],
-      }),
+test('Default Protection and Focus use their own pages and remain independent', async () => {
+  const build = mkdtempSync(path.join(tmpdir(), 'resolve-protection-'));
+  try {
+    cpSync(extensionPath, build, { recursive: true });
+    writeFileSync(
+      path.join(build, 'default-protection.json'),
+      JSON.stringify(
+        defaultProtectionRules(['protected.example', 'reddit.com', 'PROTECTED.EXAMPLE']),
+      ),
     );
+    await withLocalSites(async (context, url) => {
+      const extensionId = new URL((await worker(context)).url()).host;
+      const ui = await context.newPage();
+      await ui.goto(`chrome-extension://${extensionId}/options.html`);
+      await expect(ui.getByRole('heading', { name: 'Focus Mode' })).toBeVisible();
 
-    const ruleIds = () =>
-      sw.evaluate(() =>
-        chrome.declarativeNetRequest
-          .getDynamicRules()
-          .then((r: { id: number }[]) => r.map((x) => x.id)),
-      ) as Promise<number[]>;
-    expect(await ruleIds()).toEqual([3]);
+      const page = await context.newPage();
+      await page.goto(url('sub.protected.example'));
+      await expect(page).toHaveURL(/\/blocked\.html$/);
+      await expect(page.getByRole('heading', { name: 'Access Blocked' })).toBeVisible();
+      expect(await blocked(context, url('notprotected.example'))).toBe(false);
+      expect(await blocked(context, url('messenger.com'))).toBe(false);
 
-    const ui = await context.newPage();
-    await ui.goto(`chrome-extension://${extensionId}/options.html`);
+      const custom = ui.getByRole('textbox', { name: 'Custom websites' });
+      await custom.fill('custom.example');
+      await ui.getByRole('button', { name: 'Save websites' }).click();
+      await expect(ui.getByRole('button', { name: /Start Focus/ })).toBeEnabled();
+      expect((await startFocus(ui)).enforcement).toBe('on');
+      await page.goto(url('sub.custom.example'));
+      await expect(page).toHaveURL(/\/focus\.html$/);
+      await expect(page.getByRole('timer')).toBeVisible();
+      await page.goto(url('www.reddit.com'));
+      await expect(page).toHaveURL(/\/blocked\.html$/);
+      expect(await blocked(context, url('www.messenger.com'))).toBe(true);
+      expect(await blocked(context, url('notcustom.example'))).toBe(false);
+      expect(await blocked(context, url('www.youtube.com'))).toBe(false);
 
-    expect(await blocked(context, url('www.facebook.com'))).toBe(false);
-    expect(await blocked(context, url('casino.example'))).toBe(true);
-
-    expect((await startFocus(ui)).enforcement).toBe('on');
-    for (const address of [
-      url('www.facebook.com'),
-      url('m.facebook.com'),
-      url('www.instagram.com'),
-      url('x.com') + 'home',
-      url('twitter.com'),
-      url('mobile.twitter.com'),
-      url('www.tiktok.com'),
-      url('old.reddit.com'),
-    ]) {
-      expect(await blocked(context, address), address).toBe(true);
-    }
-    for (const address of [
-      url('www.youtube.com'),
-      url('www.netflix.com'),
-      url('www.twitch.tv'),
-      url('www.messenger.com'),
-      url('example.com'),
-      url('accounts.google.com'),
-    ]) {
-      expect(await blocked(context, address), address).toBe(false);
-    }
-    // The group rule keeps working while Focus is on.
-    expect(await blocked(context, url('casino.example'))).toBe(true);
-
-    await endFocus(ui);
-    await startFocus(ui, { youtube: true, netflix: false, twitch: true });
-    expect(await blocked(context, url('www.youtube.com') + 'watch?v=x')).toBe(true);
-    expect(await blocked(context, url('youtu.be') + 'x')).toBe(true);
-    expect(await blocked(context, url('www.twitch.tv'))).toBe(true);
-    expect(await blocked(context, url('www.netflix.com'))).toBe(false);
-    // Google sign-in passes through accounts.youtube.com; it stays reachable.
-    expect(await blocked(context, url('accounts.youtube.com'))).toBe(false);
-
-    expect((await endFocus(ui)).enforcement).toBe('off');
-    expect(await blocked(context, url('www.facebook.com'))).toBe(false);
-    expect(await blocked(context, url('www.youtube.com'))).toBe(false);
-    // Group protection is untouched: its rule is still installed and still blocks.
-    expect(await blocked(context, url('casino.example'))).toBe(true);
-    expect(await blocked(context, url('www.reddit.com'))).toBe(true);
-    const ids = (await sw.evaluate(() =>
-      chrome.declarativeNetRequest
-        .getDynamicRules()
-        .then((r: { id: number }[]) => r.map((x) => x.id)),
-    )) as number[];
-    expect(ids).toEqual([3]);
-  });
+      expect((await endFocus(ui)).enforcement).toBe('off');
+      expect(await blocked(context, url('custom.example'))).toBe(false);
+      expect(await blocked(context, url('messenger.com'))).toBe(false);
+      expect(await blocked(context, url('www.reddit.com'))).toBe(true);
+    }, build);
+  } finally {
+    rmSync(build, { recursive: true, force: true });
+  }
 });
 
 test('Focus Mode sends no network requests and the popup shows the enforced state', async ({
@@ -221,22 +184,6 @@ test('the Focus page is branded, never names the site, and offers no way to turn
 });
 
 test('with site access, blocked sites and already-open tabs show the Focus page', async () => {
-  const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
-  // The same build with site access already granted (as after the user accepts the prompt).
-  const granted = mkdtempSync(path.join(tmpdir(), 'resolve-focus-'));
-  cpSync(extensionPath, granted, { recursive: true });
-  const manifestPath = path.join(granted, 'manifest.json');
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-    host_permissions?: string[];
-    web_accessible_resources: { matches: string[] }[];
-  };
-  manifest.host_permissions = [
-    ...(manifest.host_permissions ?? []),
-    ...(manifest.web_accessible_resources[0]?.matches ?? []),
-  ];
-  writeFileSync(manifestPath, JSON.stringify(manifest));
-
   const server = createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'text/html' });
     res.end('<title>site</title><p>site</p>');
@@ -246,8 +193,8 @@ test('with site access, blocked sites and already-open tabs show the Focus page'
   const context = await chromium.launchPersistentContext('', {
     ...browserLaunchOptions(),
     args: [
-      `--disable-extensions-except=${granted}`,
-      `--load-extension=${granted}`,
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
       `--host-resolver-rules=MAP * 127.0.0.1:${String(port)}`,
       '--ignore-certificate-errors',
     ],
@@ -275,7 +222,6 @@ test('with site access, blocked sites and already-open tabs show the Focus page'
   } finally {
     await context.close();
     server.close();
-    rmSync(granted, { recursive: true, force: true });
   }
 });
 
@@ -324,10 +270,6 @@ test('the popup starts a session, counts down, and ends early only after both st
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   // Skip the one-time site-access prompt (a native dialog Playwright cannot answer).
-  await popup.evaluate(() => {
-    localStorage.setItem('focusAccessAsked', '1');
-  });
-  await popup.reload();
 
   await popup.getByRole('button', { name: '15', exact: true }).click();
   await popup.getByRole('button', { name: 'Also block YouTube' }).click();
@@ -392,10 +334,6 @@ test('a session ends by itself at its deadline, with no popup open, and while en
   const sw = await worker(context);
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
-  await page.evaluate(() => {
-    localStorage.setItem('focusAccessAsked', '1');
-  });
-  await page.reload();
   const focusRules = () =>
     sw.evaluate(() =>
       chrome.declarativeNetRequest
@@ -453,10 +391,6 @@ test('a session ends by itself at its deadline, with no popup open, and while en
 test('a custom duration starts with a single click on Start', async ({ context, extensionId }) => {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popup.evaluate(() => {
-    localStorage.setItem('focusAccessAsked', '1');
-  });
-  await popup.reload();
   await popup.getByRole('button', { name: 'Custom' }).click();
   const input = popup.getByLabel('Custom duration in minutes');
   await input.fill('4');

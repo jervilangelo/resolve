@@ -6,7 +6,7 @@
  */
 
 import { browserLaunchOptions } from '../fixtures/browser';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { type IncomingHttpHeaders, type Server, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -125,10 +125,6 @@ setTimeout(() => {
 function grantedBuild(): string {
   const dir = mkdtempSync(path.join(tmpdir(), 'resolve-ext-'));
   cpSync(build, dir, { recursive: true });
-  const manifestPath = path.join(dir, 'manifest.json');
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
-  manifest.host_permissions = ['<all_urls>'];
-  writeFileSync(manifestPath, JSON.stringify(manifest));
   return dir;
 }
 
@@ -175,25 +171,11 @@ test.afterAll(async () => {
   rmSync(extensionDir, { recursive: true, force: true });
 });
 
-test('the filter is off until the user turns it on in settings', async () => {
-  const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:${String(pageServer.port)}/page.html`);
-  await page.waitForTimeout(1500);
-  expect(await filterOf(page, 'same-flagged')).toBe('none');
-  expect(await state(page, 'same-flagged').getAttribute(ATTR)).toBeNull();
-  await page.close();
-
+test('the filter is enabled with balanced sensitivity on a fresh installation', async () => {
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.getByLabel('Blur sensitive images and videos').click();
-  await expect(
-    options
-      .locator('section', {
-        has: options.getByRole('heading', { name: 'AI Blur', exact: true }),
-      })
-      .getByRole('status')
-      .filter({ hasText: 'Status:' }),
-  ).toHaveText('Status: On');
+  await expect(options.getByLabel('Blur sensitive images and videos')).toBeChecked();
+  await expect(options.getByRole('status').filter({ hasText: 'Status:' })).toHaveText('Status: On');
   await expect(options.getByLabel(/Balanced/)).toBeChecked();
   await options.close();
 });

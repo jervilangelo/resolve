@@ -63,10 +63,11 @@ function setup({ supported = true, access = true } = {}) {
 const on = { ...DEFAULT_FILTER_SETTINGS, enabled: true };
 
 describe('media filter controller', () => {
-  it('is off by default and registers nothing', async () => {
+  it('saves and registers the enabled defaults on first use', async () => {
     const t = setup();
-    expect(await t.filter.state()).toEqual({ settings: DEFAULT_FILTER_SETTINGS, status: 'off' });
-    expect(t.registered()).toBe(false);
+    expect(await t.filter.state()).toEqual({ settings: DEFAULT_FILTER_SETTINGS, status: 'on' });
+    expect(t.registered()).toBe(true);
+    expect(await t.store.get('mediaFilter')).toEqual(DEFAULT_FILTER_SETTINGS);
   });
 
   it('registers the content script only while on with site access', async () => {

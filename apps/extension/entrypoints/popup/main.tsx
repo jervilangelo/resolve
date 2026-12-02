@@ -6,16 +6,27 @@
  */
 
 import { browser } from 'wxt/browser';
+import { DEFAULT_PROTECTION_BLOCKLIST, normalizedDomains } from '@/lib/blocklists';
 import { BrandHeader } from '@/components/brand-header';
 import { FocusPanel } from '@/components/focus-panel';
 import { MediaFilterPanel } from '@/components/media-filter-panel';
 import { mount } from '@/lib/mount';
 
 function Popup() {
+  const count = normalizedDomains(DEFAULT_PROTECTION_BLOCKLIST).length;
   return (
     <div className="w-80">
       <BrandHeader />
       <main className="space-y-4 p-4">
+        <section
+          className="flex items-center justify-between gap-3 text-sm"
+          aria-label="Default Protection"
+        >
+          <h2 className="font-semibold">Default Protection</h2>
+          <p className="text-muted-foreground text-xs">
+            {count ? `On · ${String(count)} domains` : 'On · No domains configured'}
+          </p>
+        </section>
         <div className="rounded-xl border p-3">
           <FocusPanel />
         </div>

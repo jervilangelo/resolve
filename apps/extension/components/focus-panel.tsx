@@ -7,34 +7,19 @@
 
 import { useEffect, useId, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { OPTIONAL_SERVICES, SERVICES } from '@/lib/blocklists';
 import { send } from '@/lib/client';
 import {
-  ALL_FOCUS_PATTERNS,
   FOCUS_MINUTES,
   focusCustomDomainsSchema,
   type FocusOptional,
-  MANDATORY_SERVICES,
-  OPTIONAL_SERVICES,
-  SERVICES,
+  focusDomains,
 } from '@/lib/focus';
 import { EMERGENCY_PHRASE, formatRemaining } from '@/lib/focus-ui';
 import type { ResponseMap } from '@/lib/messages';
 
 type FocusState = ResponseMap['focus/get'];
 type Step = 'none' | 'phrase' | 'confirm';
-
-const ASKED_KEY = 'focusAccessAsked';
-
-/** Site access is requested once automatically; afterwards only from the explicit link. */
-function askedBefore(): boolean {
-  try {
-    if (localStorage.getItem(ASKED_KEY)) return true;
-    localStorage.setItem(ASKED_KEY, '1');
-  } catch {
-    // Storage unavailable: asking again is harmless.
-  }
-  return false;
-}
 
 const btn =
   'inline-flex h-8 items-center justify-center rounded-full px-3 text-xs font-medium transition-[background-color,transform] active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100';
@@ -146,7 +131,7 @@ export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
     customMinutes >= FOCUS_MINUTES.min &&
     customMinutes <= FOCUS_MINUTES.max;
   const minutes = custom ? customMinutes : state.settings.minutes;
-  const focusPage = state.focusPage;
+  const { domains } = focusDomains(state.settings);
   const customDomains = state.settings.customDomains;
   const parsedDomains = focusCustomDomainsSchema.safeParse(
     (domainDraft ?? customDomains.join('\n')).split(/[\s,]+/).filter(Boolean),
@@ -158,17 +143,7 @@ export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
 
   function start() {
     if (custom && !customValid) return;
-    // Started inside the click (the prompt needs a user gesture) but not awaited first: the
-    // prompt can close the popup, and the session must already be running.
-    const asked =
-      customDomains.length === 0 && !focusPage && !import.meta.env.FIREFOX && !askedBefore()
-        ? browser.permissions.request({ origins: ALL_FOCUS_PATTERNS }).catch(() => false)
-        : null;
     void run(() => send({ type: 'focus/start', minutes, optional }));
-    // The answer may come much later (or never); the running session shows meanwhile.
-    void asked?.then((granted) => {
-      if (granted) void refresh();
-    });
   }
 
   const header = (on: boolean) => (
@@ -194,17 +169,21 @@ export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
     setPhrase('');
   };
 
+  const restrictedSites = (
+    <details className="text-muted-foreground text-xs">
+      <summary className="cursor-pointer">Websites blocked during Focus</summary>
+      <p className="mt-1 break-words">{domains.join(', ')}</p>
+    </details>
+  );
+
   if (session) {
     const remaining = session.endsAt - now;
     const elapsed = 1 - Math.max(0, remaining) / (session.endsAt - session.startedAt);
-    const blocked =
-      MANDATORY_SERVICES.length +
-      OPTIONAL_SERVICES.filter((s) => optional[s]).length +
-      customDomains.length;
 
     return (
       <section aria-labelledby={ids.title} className="flex min-h-[212px] flex-col gap-2.5">
         {header(true)}
+        {step === 'none' && restrictedSites}
         <div className={step === 'none' ? 'flex flex-1 flex-col justify-center gap-3' : ''}>
           <p
             role="timer"
@@ -234,7 +213,7 @@ export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
           <>
             <div className="flex items-center justify-between gap-2">
               <p className="text-muted-foreground text-xs">
-                {String(blocked)} sites blocked · ends{' '}
+                {String(domains.length)} domains blocked · ends{' '}
                 {new Date(session.endsAt).toLocaleTimeString([], {
                   hour: 'numeric',
                   minute: '2-digit',
@@ -399,9 +378,7 @@ export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
       </fieldset>
 
       <fieldset disabled={busy}>
-        <legend className="text-muted-foreground mb-1.5 text-xs">
-          Blocks Facebook, Instagram, X, TikTok and Reddit. Also block:
-        </legend>
+        <legend className="text-muted-foreground mb-1.5 text-xs">Optional websites</legend>
         <div className="flex gap-1">
           {OPTIONAL_SERVICES.map((s) => (
             <button
@@ -425,6 +402,8 @@ export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
         </div>
       </fieldset>
 
+      {restrictedSites}
+
       {editDomains && (
         <fieldset disabled={busy} className="space-y-2">
           <label className="block text-sm font-medium">
@@ -439,9 +418,7 @@ export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
               }}
             />
           </label>
-          <p className="text-muted-foreground text-xs">
-            Use up to 30 hostnames, one per line. Custom lists use the browser’s block screen.
-          </p>
+          <p className="text-muted-foreground text-xs">Use up to 30 hostnames, one per line.</p>
           {domainDraft !== null && !parsedDomains.success && (
             <p role="alert" className="text-destructive text-xs">
               Enter up to 30 valid hostnames without paths or wildcards.

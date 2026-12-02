@@ -10,9 +10,8 @@ import { DEFAULT_FILTER_SETTINGS, type FilterSettings, filterSettingsSchema } fr
 
 /**
  * The filter's settings and whether its content script is registered. Reading pages needs host
- * access to every site, which the extension does not hold at install: it is an optional permission
- * the options page requests when the user turns the filter on, and the user can withdraw it in
- * the browser at any time. The content script runs only while the filter is on and access is held.
+ * site access, which Chrome can withhold or restrict after installation. The content script runs
+ * only while the filter is on and access is held.
  */
 export type FilterStatus =
   | 'off'
@@ -51,9 +50,11 @@ export function createFilterController(deps: {
     return run;
   }
 
-  async function settings(): Promise<FilterSettings> {
+  async function settings(initialize = false): Promise<FilterSettings> {
     const parsed = filterSettingsSchema.safeParse(await store.get(SETTINGS_KEY));
-    return parsed.success ? parsed.data : DEFAULT_FILTER_SETTINGS;
+    if (parsed.success) return parsed.data;
+    if (initialize) await store.set(SETTINGS_KEY, DEFAULT_FILTER_SETTINGS);
+    return DEFAULT_FILTER_SETTINGS;
   }
 
   async function status(current: FilterSettings): Promise<FilterStatus> {
@@ -63,8 +64,9 @@ export function createFilterController(deps: {
   }
 
   async function reconcile(): Promise<FilterState> {
-    const current = await settings();
+    const current = await settings(deps.supported);
     const next = await status(current);
+    if (!deps.supported) return { settings: current, status: next };
     const registered = await registration.isRegistered();
     if (next === 'on' && !registered) await registration.register();
     if (next !== 'on' && registered) await registration.unregister();

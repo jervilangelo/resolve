@@ -93,7 +93,7 @@ describe('Focus Mode sessions', () => {
     expect(f.focusRule()).toBeUndefined();
   });
 
-  it('starts a 25-minute session: blocks the five sites, sets the deadline and the alarm', async () => {
+  it('starts a 25-minute session: blocks the default domains, sets the deadline and the alarm', async () => {
     const f = fakes();
     const start = f.state.clock;
     const state = await f.make().start(25, NONE);
@@ -103,6 +103,7 @@ describe('Focus Mode sessions', () => {
     const domains = f.focusRule()?.condition.requestDomains ?? [];
     for (const d of [
       'facebook.com',
+      'messenger.com',
       'instagram.com',
       'x.com',
       'twitter.com',
@@ -111,7 +112,7 @@ describe('Focus Mode sessions', () => {
     ]) {
       expect(domains).toContain(d);
     }
-    for (const d of ['youtube.com', 'netflix.com', 'twitch.tv', 'messenger.com']) {
+    for (const d of ['youtube.com', 'netflix.com', 'twitch.tv']) {
       expect(domains).not.toContain(d);
     }
     expect(f.focusRule()?.priority).toBe(1);
@@ -285,7 +286,7 @@ describe('custom domains', () => {
     await focus.start(25, NONE);
     await f.make().reconcile();
     expect(f.focusRule()?.condition.requestDomains).toContain('example.com');
-    expect(f.focusRule()?.action.type).toBe('block');
+    expect(f.focusRule()?.action.type).toBe('redirect');
     f.advance(26 * MIN);
     await f.make().reconcile();
     expect(f.focusRule()).toBeUndefined();

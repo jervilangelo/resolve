@@ -7,7 +7,7 @@
 
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { ALL_FOCUS_PATTERNS, FOCUS_PAGE, type FocusRule, createFocus } from '@/lib/focus';
+import { FOCUS_PAGE, type FocusRule, createFocus } from '@/lib/focus';
 import { createFilterController } from '@/lib/media/controller';
 import { createMediaEngine } from '@/lib/media/engine';
 import {
@@ -16,7 +16,6 @@ import {
   contentRequestSchema,
 } from '@/lib/media/protocol';
 import {
-  SITE_ACCESS,
   classifyOffscreen,
   hasSiteAccess,
   scriptRegistration,
@@ -25,7 +24,6 @@ import {
 import { type Request, type ResponseMap, isExtensionPage, parseRequest } from '@/lib/messages';
 import { privateStore } from '@/lib/private-store';
 
-const focusAccess = () => browser.permissions.contains({ origins: ALL_FOCUS_PATTERNS });
 const FOCUS_END_ALARM = 'focus-end';
 let focusEndTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -42,7 +40,7 @@ const focus = createFocus({
       }
     : null,
   store: privateStore,
-  hasSiteAccess: focusAccess,
+  hasSiteAccess,
   notify: () => {
     // No page open is the normal case; nothing to deliver then.
     browser.runtime.sendMessage({ type: 'focus/changed' }).catch(() => undefined);
@@ -62,7 +60,7 @@ const focus = createFocus({
   },
   // Rules apply to new navigations only; tabs already on a newly blocked site move to the page.
   closeOpenTabs: async (patterns, except) => {
-    if (!(await focusAccess())) return;
+    if (!(await hasSiteAccess())) return;
     // `from=open`: going back would only return to the blocked site, so the page hides "Go back".
     const page = `${browser.runtime.getURL(FOCUS_PAGE)}?from=open`;
     const excepted = (url = '') => {
@@ -183,7 +181,7 @@ export default defineBackground(() => {
   void filter.reconcile().catch(() => undefined);
   if (supportsMediaFilter()) {
     const onAccessChange = (change: { origins?: string[] }) => {
-      if (change.origins?.some((origin) => SITE_ACCESS.origins.includes(origin))) {
+      if (change.origins?.length) {
         void filter.reconcile().catch(() => undefined);
       }
     };
