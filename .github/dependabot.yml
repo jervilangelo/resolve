@@ -17,7 +17,3 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  - package-ecosystem: terraform
-    directories: [/infrastructure/terraform/environments/*]
-    schedule:
-      interval: weekly

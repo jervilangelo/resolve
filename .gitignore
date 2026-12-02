@@ -45,6 +45,7 @@ crash.log
 backend.hcl
 
 # Environment and secrets
+.aws/
 .env
 .env.*
 !.env.example
