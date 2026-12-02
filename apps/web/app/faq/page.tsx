@@ -17,7 +17,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/faq',
   title: 'FAQ',
   description:
-    'Answers about Resolve: supported browsers, installing, Focus Mode, website blocking, accountability alerts, privacy and your account.',
+    'Answers about Resolve: supported browsers, installing, Focus Mode, AI Blur, website blocking and local privacy.',
 });
 
 export default function FaqPage() {
@@ -26,7 +26,7 @@ export default function FaqPage() {
       <PageHero
         wide
         title="Frequently asked questions"
-        intro={<p>How Resolve works, what it shares, and what it cannot do.</p>}
+        intro={<p>How Resolve works, how to set it up, and what stays in your browser.</p>}
       />
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[220px_1fr]">
         <nav aria-label="Topics" className="hidden lg:block">

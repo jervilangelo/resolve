@@ -8,7 +8,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { EyeOffIcon, LockIcon, ShieldIcon, TimerIcon, UsersIcon } from '@/components/icons';
+import { EyeOffIcon, LockIcon, TimerIcon } from '@/components/icons';
 import { PageHero } from '@/components/prose-page';
 import { pageMetadata } from '@/lib/seo';
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/about',
   title: 'About Resolve',
   description:
-    'Why Resolve exists, its Christian roots, and how anyone can use it to set online boundaries and invite support.',
+    'Why Resolve exists, its Christian roots, and how anyone can use it to set online boundaries.',
 });
 
 function Prose({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -64,9 +64,9 @@ export default function AboutPage() {
         title="About Resolve"
         intro={
           <p>
-            Resolve helps you build healthier online habits, set boundaries, and invite trusted
-            people to encourage you. It grew out of a Christian commitment to using the internet
-            thoughtfully and is free for anyone to use.
+            Resolve helps you set online boundaries with on-device AI Blur and a Focus timer. It
+            grew out of a Christian commitment to using the internet thoughtfully and is free for
+            anyone.
           </p>
         }
       />
@@ -75,9 +75,7 @@ export default function AboutPage() {
           <p>
             Resolve is being designed for believers who desire to take their thoughts captive and
             walk in greater faithfulness to Christ, especially in the digital spaces where
-            temptation can be private, persistent, and difficult to resist. Its central purpose is
-            mutual accountability among fellow brethren: to make it easier for trusted brothers and
-            sisters in Christ to encourage, exhort, pray for, and support one another.
+            temptation can be private, persistent, and difficult to resist.
           </p>
           <p>
             God has given the local church and the fellowship of believers as means of encouragement
@@ -93,10 +91,6 @@ export default function AboutPage() {
             pastoral oversight, fellowship, or accountability in the local church.
           </p>
           <p>
-            Its optional accountability groups, consent-based notifications, and browser safeguards
-            are intended to make honest conversations and intentional habits easier.
-          </p>
-          <p>
             Accountability should be voluntary, gracious, respectful, and never used to shame or
             control someone.
           </p>
@@ -105,27 +99,10 @@ export default function AboutPage() {
       <div className="mx-auto max-w-6xl space-y-6 px-5 py-14 sm:px-8">
         <h2 className="font-display text-2xl leading-tight sm:text-3xl">What Resolve does</h2>
         <div className="grid gap-6 md:grid-cols-2">
-          <Feature icon={<ShieldIcon width={22} height={22} />} title="Website protection">
-            <li>Your accountability group sets the websites its members’ browsers block.</li>
-            <li>Admins manage the group’s restrictions.</li>
-            <li>Members can add more websites to block, but cannot see or change the list.</li>
-          </Feature>
-          <Feature icon={<EyeOffIcon width={22} height={22} />} title="On-device AI protection">
+          <Feature icon={<EyeOffIcon width={22} height={22} />} title="AI Blur">
             <li>Images and supported video frames are analysed on your own device.</li>
             <li>Potentially explicit content can be blurred automatically.</li>
             <li>Your browsing media is never uploaded for analysis.</li>
-          </Feature>
-          <Feature icon={<UsersIcon width={22} height={22} />} title="Voluntary accountability">
-            <li>Accountability alerts are off by default; only you can turn them on.</li>
-            <li>You choose your accountability partners, and each of them must agree.</li>
-            <li>
-              With blocked-visit alerts enabled, a deliberate attempt to visit a website your
-              group’s admins marked non-negotiable may alert those partners.
-            </li>
-            <li>
-              Leaving a group, being removed, or deleting your account may send a group departure
-              email. Enrolled browsers can also send optional uninstall and inactivity alerts.
-            </li>
           </Feature>
           <Feature icon={<TimerIcon width={22} height={22} />} title="Focus Mode">
             <li>Blocks distracting websites for 5 to 240 minutes while you study, work or read.</li>
@@ -141,9 +118,9 @@ export default function AboutPage() {
           <div>
             <h2 className="text-xl font-semibold">Privacy, briefly</h2>
             <ul className="text-muted-foreground mt-4 grid gap-2.5 leading-relaxed md:grid-cols-2">
-              <li>Accounts and groups run on AWS-managed services with security controls.</li>
+              <li>Preferences and Focus sessions are stored in your browser.</li>
               <li>Image and video analysis is designed to run on your device.</li>
-              <li>Alerts never include your browsing history or the addresses you visit.</li>
+              <li>Both features work without an account.</li>
               <li>
                 Read the{' '}
                 <Link href="/privacy" className="underline underline-offset-4">
@@ -164,9 +141,9 @@ export default function AboutPage() {
           </p>
           <p className="font-medium">Resolve is not the ultimate mortifier of sin.</p>
           <p>
-            No browser extension, blocked website, or automated notification can put sin to death on
-            a person’s behalf. Mortification is the believer’s responsibility by the Spirit and
-            through God’s grace <Ref>Romans 8:13</Ref>.
+            No browser extension, blocked website, or timer can put sin to death on a person’s
+            behalf. Mortification is the believer’s responsibility by the Spirit and through God’s
+            grace <Ref>Romans 8:13</Ref>.
           </p>
           <p>
             Resolve is only a practical aid: it can help remove opportunities for temptation,

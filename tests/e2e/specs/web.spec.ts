@@ -20,7 +20,7 @@ test('home page leads with the logo as its heading and the availability line', a
   await expect(page.getByRole('heading', { level: 1, name: 'Resolve' })).toBeVisible();
   await expect(page.locator('h1 img[src*="horizontal-dark.svg"]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Resolve home' })).toBeVisible();
-  await expect(page.getByText('Free · No ads · Chrome, Edge and Brave')).toBeVisible();
+  await expect(page.getByText('Free · No account required · Chrome, Edge and Brave')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -44,17 +44,6 @@ test('unknown routes return the branded 404', async ({ page }) => {
   const response = await page.goto('/does-not-exist');
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-});
-
-test('security headers are set', async ({ request }) => {
-  const response = await request.get('/');
-  expect(response.headers()['x-content-type-options']).toBe('nosniff');
-  expect(response.headers()['x-frame-options']).toBe('DENY');
-  expect(response.headers()['x-powered-by']).toBeUndefined();
-  const csp = response.headers()['content-security-policy'] ?? '';
-  expect(csp).toContain("default-src 'self'");
-  expect(csp).toContain("frame-ancestors 'none'");
-  expect(csp).not.toContain('unsafe-eval');
 });
 
 test.describe('accessibility (WCAG 2.1 A/AA, axe)', () => {
@@ -99,7 +88,7 @@ test('public information pages render and are linked from every page', async ({ 
   }
   // The privacy policy states the core guarantee plainly.
   await page.goto('/privacy');
-  await expect(page.getByText('never uploaded to Resolve or anyone else')).toBeVisible();
+  await expect(page.getByText('does not upload media for analysis')).toBeVisible();
 });
 
 test('the tutorial covers the whole journey with described media', async ({ page }) => {
@@ -107,18 +96,14 @@ test('the tutorial covers the whole journey with described media', async ({ page
   for (const name of [
     'Get Resolve',
     'Install the extension',
-    'Sign in and check it is ready',
     'Blur sensitive images',
     'Use Focus Mode',
-    'Groups and website restrictions',
-    'Accountability alerts',
-    'The two blocked screens',
     'Fix common problems',
   ]) {
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   const images = page.locator('article img');
-  expect(await images.count()).toBeGreaterThanOrEqual(12);
+  expect(await images.count()).toBeGreaterThanOrEqual(5);
   for (const alt of await images.evaluateAll((els) => els.map((e) => e.getAttribute('alt')))) {
     expect((alt ?? '').length).toBeGreaterThan(20);
   }

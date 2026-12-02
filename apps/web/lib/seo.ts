@@ -12,13 +12,13 @@ export const SITE_NAME = 'Resolve';
 /** The descriptive name used where it reads naturally (search results, profiles, structured data). */
 export const PRODUCT_NAME = 'Resolve Browser Extension';
 export const SITE_DESCRIPTION =
-  'A free browser extension for healthier online habits. Block websites, blur explicit images on your device, start focus sessions, and opt into accountability.';
+  'A free browser extension with on-device AI Blur and a Focus timer that blocks distractions. No account required.';
 
 export const OG_IMAGE = {
   url: '/og-image.png',
   width: 1200,
   height: 630,
-  alt: 'Resolve: a free browser extension for healthier online habits and voluntary accountability',
+  alt: 'Resolve: a free browser extension for on-device AI Blur and a Focus timer',
 };
 
 /**

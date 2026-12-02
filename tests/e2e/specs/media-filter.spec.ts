@@ -127,7 +127,7 @@ function grantedBuild(): string {
   cpSync(build, dir, { recursive: true });
   const manifestPath = path.join(dir, 'manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
-  manifest.host_permissions = [...(manifest.host_permissions as string[]), '<all_urls>'];
+  manifest.host_permissions = ['<all_urls>'];
   writeFileSync(manifestPath, JSON.stringify(manifest));
   return dir;
 }

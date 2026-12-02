@@ -8,22 +8,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '../fixtures/extension';
 
-test('popup reports live feature status from the background worker', async ({
-  page,
-  extensionId,
-}) => {
+test('popup offers Focus Mode and AI Blur immediately', async ({ page, extensionId }) => {
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
   await expect(page.getByRole('img', { name: 'Resolve' })).toBeVisible();
-  const features = page.getByRole('list', { name: 'Protection features' });
-  await expect(features.getByRole('listitem')).toHaveCount(3);
-  // CI builds have no sign-in settings, so only browser support is asserted here.
-  await expect(features).not.toContainText('Not supported in this browser');
+  await expect(page.getByRole('heading', { name: 'Focus Mode' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AI Blur' })).toBeVisible();
 });
 
-test('options page renders', async ({ page, extensionId }) => {
+test('options page offers custom Focus websites', async ({ page, extensionId }) => {
   await page.goto(`chrome-extension://${extensionId}/options.html`);
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Protection features' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Custom websites' })).toBeVisible();
 });
 
 for (const pageName of ['popup', 'options']) {
@@ -32,7 +27,7 @@ for (const pageName of ['popup', 'options']) {
     extensionId,
   }) => {
     await page.goto(`chrome-extension://${extensionId}/${pageName}.html`);
-    await page.getByRole('list', { name: 'Protection features' }).waitFor();
+    await page.getByRole('heading', { name: 'Focus Mode' }).waitFor();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();

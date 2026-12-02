@@ -15,8 +15,8 @@ import { Button } from '@/components/ui/button';
 import { PUBLIC_NAV } from '@/lib/site';
 import { cn } from '@/lib/utils';
 
-/** Public header: logo, the five places a visitor looks for, and the account action. */
-export function SiteNav({ signedIn }: { signedIn: boolean }) {
+/** Public header: logo, the five places a visitor looks for, and the download action. */
+export function SiteNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -44,7 +44,7 @@ export function SiteNav({ signedIn }: { signedIn: boolean }) {
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {PUBLIC_NAV.map((item) => {
-              const current = pathname === item.href;
+              const current = pathname.replace(/\/$/, '') === item.href;
               return (
                 <li key={item.href}>
                   <Link
@@ -65,19 +65,8 @@ export function SiteNav({ signedIn }: { signedIn: boolean }) {
           </ul>
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
-          {!signedIn && (
-            <Link
-              href="/dashboard"
-              prefetch={false}
-              className="text-muted-foreground hover:text-foreground px-3 py-2 text-sm transition-colors"
-            >
-              Sign in
-            </Link>
-          )}
           <Button asChild size="sm">
-            <Link href="/dashboard" prefetch={false}>
-              {signedIn ? 'Dashboard' : 'Get started'}
-            </Link>
+            <Link href="/downloads">Get Resolve</Link>
           </Button>
         </div>
         <button
@@ -109,8 +98,8 @@ export function SiteNav({ signedIn }: { signedIn: boolean }) {
               ))}
             </ul>
             <Button asChild className="mt-4 w-full" size="lg">
-              <Link href="/dashboard" prefetch={false} onClick={close}>
-                {signedIn ? 'Open dashboard' : 'Sign in or create an account'}
+              <Link href="/downloads" onClick={close}>
+                Get Resolve
               </Link>
             </Button>
           </nav>

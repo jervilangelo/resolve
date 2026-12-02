@@ -23,17 +23,11 @@ export default defineConfig({
     // Extension pages need a persistent Chromium context; see fixtures/extension.ts.
     {
       name: 'extension',
-      testMatch: [
-        'extension.spec.ts',
-        'extension-alerts.spec.ts',
-        'media-filter.spec.ts',
-        'focus-mode.spec.ts',
-        'blocked-pages.spec.ts',
-      ],
+      testMatch: ['extension.spec.ts', 'media-filter.spec.ts', 'focus-mode.spec.ts'],
     },
   ],
   webServer: {
-    command: `pnpm --filter @resolve/web exec next start --port ${String(PORT)}`,
+    command: `node scripts/serve-export.mjs ${String(PORT)}`,
     url: `http://localhost:${String(PORT)}`,
     reuseExistingServer: !isCI,
     timeout: 60_000,

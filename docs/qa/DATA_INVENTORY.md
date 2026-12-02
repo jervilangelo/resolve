@@ -4,9 +4,9 @@ Copyright © Jervil Angelo De Leon. All rights reserved.
 Proprietary source code. See LICENSE.
 -->
 
-# Data inventory and retention
+# Historical AWS data inventory and retention
 
-Everything Resolve stores, who can see it and how long it lives (Phase 9 privacy and data-retention
+What the retired 0.5.x service stored, who could see it and how long it was retained (Phase 9 privacy and data-retention
 review, 2026-11-24). Use it for the privacy policy, deletion requests and store listings.
 
 **Correct privacy claim (MASTER_PLAN §13):** images and video frames are processed on the device;

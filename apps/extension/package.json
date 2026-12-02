@@ -1,6 +1,6 @@
 {
   "name": "@resolve/extension",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "description": "Resolve browser extension (WXT, Manifest V3) for Chrome, Brave, Edge and Firefox.",
   "license": "UNLICENSED",
@@ -19,7 +19,6 @@
     "zip:beta": "node ../../scripts/sync-brand-assets.mjs extension && node ../../scripts/extract-nsfw-model.mjs && wxt zip --mode beta"
   },
   "dependencies": {
-    "@resolve/contracts": "workspace:*",
     "@resolve/domain-policy": "workspace:*",
     "@resolve/ui": "workspace:*",
     "@tensorflow/tfjs-backend-cpu": "4.22.0",

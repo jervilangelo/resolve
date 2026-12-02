@@ -11,6 +11,7 @@ import { send } from '@/lib/client';
 import {
   ALL_FOCUS_PATTERNS,
   FOCUS_MINUTES,
+  focusCustomDomainsSchema,
   type FocusOptional,
   MANDATORY_SERVICES,
   OPTIONAL_SERVICES,
@@ -55,7 +56,8 @@ function Pill({ on }: { on: boolean }) {
 }
 
 /** Focus Mode: choose a duration, start, see the time left; ending early takes two steps. */
-export function FocusPanel() {
+export function FocusPanel({ editDomains = false }: { editDomains?: boolean }) {
+  const [domainDraft, setDomainDraft] = useState<string | null>(null);
   const ids = { title: useId(), custom: useId(), phrase: useId(), hint: useId(), confirm: useId() };
   const [state, setState] = useState<FocusState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -145,6 +147,10 @@ export function FocusPanel() {
     customMinutes <= FOCUS_MINUTES.max;
   const minutes = custom ? customMinutes : state.settings.minutes;
   const focusPage = state.focusPage;
+  const customDomains = state.settings.customDomains;
+  const parsedDomains = focusCustomDomainsSchema.safeParse(
+    (domainDraft ?? customDomains.join('\n')).split(/[\s,]+/).filter(Boolean),
+  );
 
   function configure(nextOptional: FocusOptional, nextMinutes: number) {
     void run(() => send({ type: 'focus/configure', optional: nextOptional, minutes: nextMinutes }));
@@ -155,7 +161,7 @@ export function FocusPanel() {
     // Started inside the click (the prompt needs a user gesture) but not awaited first: the
     // prompt can close the popup, and the session must already be running.
     const asked =
-      !focusPage && !import.meta.env.FIREFOX && !askedBefore()
+      customDomains.length === 0 && !focusPage && !import.meta.env.FIREFOX && !askedBefore()
         ? browser.permissions.request({ origins: ALL_FOCUS_PATTERNS }).catch(() => false)
         : null;
     void run(() => send({ type: 'focus/start', minutes, optional }));
@@ -191,7 +197,10 @@ export function FocusPanel() {
   if (session) {
     const remaining = session.endsAt - now;
     const elapsed = 1 - Math.max(0, remaining) / (session.endsAt - session.startedAt);
-    const blocked = MANDATORY_SERVICES.length + OPTIONAL_SERVICES.filter((s) => optional[s]).length;
+    const blocked =
+      MANDATORY_SERVICES.length +
+      OPTIONAL_SERVICES.filter((s) => optional[s]).length +
+      customDomains.length;
 
     return (
       <section aria-labelledby={ids.title} className="flex min-h-[212px] flex-col gap-2.5">
@@ -416,10 +425,55 @@ export function FocusPanel() {
         </div>
       </fieldset>
 
+      {editDomains && (
+        <fieldset disabled={busy} className="space-y-2">
+          <label className="block text-sm font-medium">
+            Custom websites
+            <textarea
+              className="bg-background mt-1 block w-full rounded-lg border p-2 text-sm"
+              placeholder="example.com"
+              rows={3}
+              value={domainDraft ?? customDomains.join('\n')}
+              onChange={(event) => setDomainDraft(event.target.value)}
+            />
+          </label>
+          <p className="text-muted-foreground text-xs">
+            Use up to 30 hostnames, one per line. Custom lists use the browser’s block screen.
+          </p>
+          {domainDraft !== null && !parsedDomains.success && (
+            <p role="alert" className="text-destructive text-xs">
+              Enter up to 30 valid hostnames without paths or wildcards.
+            </p>
+          )}
+          {domainDraft !== null && (
+            <button
+              type="button"
+              className={secondary}
+              disabled={!parsedDomains.success}
+              onClick={() => {
+                if (!parsedDomains.success) return;
+                void run(async () => {
+                  const result = await send({
+                    type: 'focus/configure',
+                    optional,
+                    minutes: state.settings.minutes,
+                    customDomains: parsedDomains.data,
+                  });
+                  setDomainDraft(null);
+                  return result;
+                });
+              }}
+            >
+              Save websites
+            </button>
+          )}
+        </fieldset>
+      )}
+
       <button
         type="button"
         className={`${primary} mt-auto h-9 w-full text-sm`}
-        disabled={busy || (custom && !customValid)}
+        disabled={busy || domainDraft !== null || (custom && !customValid)}
         onClick={start}
       >
         Start Focus · {custom && !customValid ? '—' : String(minutes)} min

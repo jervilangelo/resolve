@@ -2,7 +2,7 @@
   "name": "resolve",
   "private": true,
   "version": "0.0.0",
-  "description": "Resolve — privacy-first, voluntary browser protection and group accountability.",
+  "description": "Resolve \u2014 privacy-first, voluntary browser protection and group accountability.",
   "license": "UNLICENSED",
   "packageManager": "pnpm@10.34.9",
   "engines": {
@@ -20,13 +20,9 @@
     "format:check": "prettier --check .",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck",
-    "integration": "pnpm --filter @resolve/integration integration",
-    "web:env": "node scripts/web-env.mjs",
-    "extension:env": "node scripts/extension-env.mjs"
+    "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2",
     "prettier": "catalog:"
   }
 }

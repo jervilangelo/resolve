@@ -8,22 +8,18 @@
   "scripts": {
     "dev": "node ../../scripts/sync-brand-assets.mjs web && next dev",
     "build": "node ../../scripts/sync-brand-assets.mjs web && next build",
-    "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@resolve/contracts": "workspace:*",
     "@resolve/ui": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "jose": "^6.2.18",
     "next": "^16.4.6",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "read-excel-file": "9.3.14",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.1",
     "zod": "catalog:"

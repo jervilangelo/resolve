@@ -34,18 +34,24 @@ export type ReleaseLookup =
 
 /**
  * The latest published, non-prerelease GitHub release (GitHub's "latest" excludes drafts and
- * pre-releases). Cached for an hour; a failure never shows invented data.
+ * pre-releases). Fetched during the static build.
  */
 export async function latestRelease(): Promise<ReleaseLookup> {
   try {
     const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
-      headers: { accept: 'application/vnd.github+json', 'user-agent': 'resolve-website' },
-      next: { revalidate: 3600 },
+      headers: {
+        accept: 'application/vnd.github+json',
+        'user-agent': 'resolve-website',
+        ...(process.env.GITHUB_TOKEN && { authorization: `Bearer ${process.env.GITHUB_TOKEN}` }),
+      },
+      cache: 'force-cache',
     });
     if (res.status === 404) return { state: 'none' };
     if (!res.ok) return { state: 'unavailable' };
     const parsed = releaseSchema.safeParse(await res.json());
     if (!parsed.success || parsed.data.draft || parsed.data.prerelease) return { state: 'none' };
+    const [major = 0, minor = 0] = parsed.data.tag_name.replace(/^v/, '').split('.').map(Number);
+    if (!(major > 0 || (major === 0 && minor >= 6))) return { state: 'none' };
     const r = parsed.data;
     const asset = (test: RegExp) => {
       const a = r.assets.find((item) => test.test(item.name) && item.name.endsWith('.zip'));

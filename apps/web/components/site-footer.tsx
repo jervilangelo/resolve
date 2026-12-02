@@ -42,7 +42,7 @@ export function SiteFooter() {
         <div className="space-y-4">
           <Logo variant="horizontal-compact" height={24} />
           <p className="text-muted-foreground max-w-xs text-sm">
-            A free browser extension for healthier online habits and voluntary accountability.
+            A free browser extension for on-device AI Blur and timed Focus sessions.
           </p>
           <a
             href={`mailto:${CONTACT_EMAIL}`}

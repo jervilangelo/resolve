@@ -5,23 +5,11 @@
  * See LICENSE for terms and applicable exceptions.
  */
 
-import { coveredBy } from '@resolve/domain-policy';
+import { normalizeDomain } from '@resolve/domain-policy';
 import { z } from 'zod';
 import type { PrivateStore } from './private-store';
 
-/**
- * Focus Mode: a voluntary, local-only block of distracting websites, separate from group policy.
- *
- * Isolation from group protection (lib/protection.ts):
- * - Focus owns dynamic rule IDs 100000–100999; group code only touches 1–99999, and this code only
- *   touches its own range, so turning Focus off can never remove a group rule.
- * - Focus rules have priority 1. A group block (priority 1 or 2) always wins over a Focus redirect
- *   for the same request (at equal priority, block beats redirect), so a group-restricted visit
- *   is still a plain block and Trigger A reporting is unchanged. Focus never adds allow rules.
- * - Group essential-service exemptions are scoped to group rules, so Focus may block e.g. YouTube.
- * Only top-level navigations are affected, so embeds and sign-in flows elsewhere keep working.
- */
-
+/** Local, timed blocking of top-level navigations using persistent dynamic rules. */
 export const FOCUS_RULE_ID = 100_001;
 const FOCUS_RANGE = { min: 100_000, max: 100_999 } as const;
 const FOCUS_PRIORITY = 1;
@@ -69,8 +57,24 @@ export const focusSessionSchema = z.strictObject({
 });
 export type FocusSession = z.infer<typeof focusSessionSchema>;
 
+export const focusCustomDomainsSchema = z
+  .array(
+    z
+      .string()
+      .max(300)
+      .transform((value, ctx) => {
+        const result = normalizeDomain(value);
+        if (result.ok) return result.domain;
+        ctx.addIssue({ code: 'custom', message: 'Enter a website hostname, such as example.com.' });
+        return z.NEVER;
+      }),
+  )
+  .max(30)
+  .transform((domains) => [...new Set(domains)].sort());
+
 export const focusSettingsSchema = z.strictObject({
   optional: optionalSchema,
+  customDomains: focusCustomDomainsSchema.default([]),
   /** The last chosen duration, offered again next time. */
   minutes: focusMinutesSchema,
   session: focusSessionSchema.nullable(),
@@ -79,6 +83,7 @@ export type FocusSettings = z.infer<typeof focusSettingsSchema>;
 
 export const DEFAULT_FOCUS: FocusSettings = {
   optional: { youtube: false, netflix: false, twitch: false },
+  customDomains: [],
   minutes: 25,
   session: null,
 };
@@ -146,7 +151,7 @@ export interface FocusDeps {
 const KEY = 'focus';
 
 /** The domains blocked for the given settings, sorted and unique. */
-export function focusDomains(settings: { optional: FocusOptional }): {
+export function focusDomains(settings: { optional: FocusOptional; customDomains?: string[] }): {
   domains: string[];
   except: string[];
 } {
@@ -154,7 +159,7 @@ export function focusDomains(settings: { optional: FocusOptional }): {
     ...MANDATORY_SERVICES,
     ...OPTIONAL_SERVICES.filter((s) => settings.optional[s]),
   ];
-  const domains = new Set<string>();
+  const domains = new Set(settings.customDomains ?? []);
   const except = new Set<string>();
   for (const s of services) {
     SERVICES[s].domains.forEach((d) => domains.add(d));
@@ -182,9 +187,10 @@ export function compileFocusRules(
     {
       id: FOCUS_RULE_ID,
       priority: FOCUS_PRIORITY,
-      action: focusPage
-        ? { type: 'redirect', redirect: { extensionPath: FOCUS_PAGE } }
-        : { type: 'block' },
+      action:
+        focusPage && (settings.customDomains?.length ?? 0) === 0
+          ? { type: 'redirect', redirect: { extensionPath: FOCUS_PAGE } }
+          : { type: 'block' },
       condition: {
         requestDomains: domains,
         ...(except.length > 0 && { excludedRequestDomains: except }),
@@ -215,6 +221,7 @@ export function createFocus(deps: FocusDeps) {
     const now = deps.now();
     const migrated: FocusSettings = {
       optional: legacy.data.optional,
+      customDomains: [],
       minutes: 60,
       session: legacy.data.enabled
         ? { startedAt: now, endsAt: now + 60 * 60_000, minutes: 60 }
@@ -284,7 +291,7 @@ export function createFocus(deps: FocusDeps) {
       settings: wanted,
       session: isActive(wanted, now) ? wanted.session : null,
       enforcement: await enforcement(wanted, focusPage, now),
-      focusPage,
+      focusPage: focusPage && wanted.customDomains.length === 0,
       supported: deps.dnr !== null,
     };
   }
@@ -309,6 +316,7 @@ export function createFocus(deps: FocusDeps) {
         const length = focusMinutesSchema.parse(minutes);
         const now = deps.now();
         const next: FocusSettings = {
+          customDomains: stored.customDomains,
           optional,
           minutes: length,
           session: { startedAt: now, endsAt: now + length * 60_000, minutes: length },
@@ -334,22 +342,23 @@ export function createFocus(deps: FocusDeps) {
     },
 
     /** Optional sites and the default duration change only between sessions. */
-    configure(optional: FocusOptional, minutes: number): Promise<FocusState> {
+    configure(
+      optional: FocusOptional,
+      minutes: number,
+      customDomains?: string[],
+    ): Promise<FocusState> {
       return serial(async () => {
         const stored = await current();
         if (stored.session) return report(stored);
-        const next = { ...stored, optional, minutes: focusMinutesSchema.parse(minutes) };
+        const next = {
+          ...stored,
+          optional,
+          customDomains: customDomains ?? stored.customDomains,
+          minutes: focusMinutesSchema.parse(minutes),
+        };
         await deps.store.set(KEY, next);
         return report(next);
       });
-    },
-
-    /** Whether a running session blocks `host` (read-only; used to pick the page to show). */
-    async covers(host: string): Promise<boolean> {
-      const settings = await current();
-      if (!isActive(settings, deps.now())) return false;
-      const { domains, except } = focusDomains(settings);
-      return !except.some((d) => coveredBy(host, d)) && domains.some((d) => coveredBy(host, d));
     },
 
     /** Startup, worker wake, the end alarm and permission changes: expire or restore. */

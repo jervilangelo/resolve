@@ -33,12 +33,13 @@ const AI_CRAWLERS = [
   'ImagesiftBot',
 ] as const;
 
+export const dynamic = 'force-static';
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: [...AI_CRAWLERS], disallow: '/' },
-      // Ordinary search engines may index the public pages, never accounts or invitations.
-      { userAgent: '*', allow: '/', disallow: ['/dashboard', '/auth', '/invite'] },
+      { userAgent: '*', allow: '/' },
     ],
     sitemap: new URL('/sitemap.xml', publicEnv.NEXT_PUBLIC_SITE_URL).toString(),
   };

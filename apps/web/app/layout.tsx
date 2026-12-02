@@ -9,10 +9,8 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { BOOT_SCRIPT, BootScreen } from '@/components/boot-screen';
-import { PublicOnly } from '@/components/public-only';
-import { Toaster } from '@/components/ui/toaster';
 import { SiteFooter } from '@/components/site-footer';
-import { SiteHeader } from '@/components/site-header';
+import { SiteNav } from '@/components/site-nav';
 import { publicEnv } from '@/lib/env';
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from '@/lib/seo';
 
@@ -64,17 +62,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <Toaster>
-          <PublicOnly>
-            <SiteHeader />
-          </PublicOnly>
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <PublicOnly>
-            <SiteFooter />
-          </PublicOnly>
-        </Toaster>
+        <SiteNav />
+        <main id="main" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter />
       </body>
     </html>
   );

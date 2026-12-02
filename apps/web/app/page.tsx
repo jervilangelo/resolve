@@ -16,13 +16,10 @@ import {
   DownloadIcon,
   EyeOffIcon,
   HeartIcon,
-  ShieldIcon,
   TimerIcon,
-  UsersIcon,
 } from '@/components/icons';
 import { Reveal } from '@/components/landing/reveal';
 import { Button } from '@/components/ui/button';
-import { isSignedIn } from '@/lib/auth';
 import { FAQ } from '@/lib/faq';
 import { PRODUCT_NAME, SITE_DESCRIPTION, SITE_NAME, absoluteUrl, pageMetadata } from '@/lib/seo';
 
@@ -77,28 +74,16 @@ const FEATURES: {
   link?: { href: string; label: string };
 }[] = [
   {
-    icon: <ShieldIcon width={22} height={22} />,
-    title: 'Website protection',
-    text: 'Your group decides which websites its members’ browsers block.',
-    points: ['Admins manage the list', 'Members can add more', 'Essential services stay reachable'],
-  },
-  {
     icon: <EyeOffIcon width={22} height={22} />,
-    title: 'On-device AI blurring',
+    title: 'AI Blur',
     text: 'Explicit images and video frames are blurred by a model that runs in your browser.',
     points: ['Nothing is uploaded', 'Three sensitivity levels', 'Off until you turn it on'],
-  },
-  {
-    icon: <UsersIcon width={22} height={22} />,
-    title: 'Voluntary accountability',
-    text: 'Choose trusted partners who agree to receive emails about qualifying blocked visits, group departures, or optional browser alerts.',
-    points: ['Off by default', 'Never names the website', 'You can stop at any time'],
   },
   {
     icon: <TimerIcon width={22} height={22} />,
     title: 'Focus Mode',
     text: 'Temporarily block distracting websites while you study, work, or read. The sites become available again when your Focus session ends.',
-    points: ['5 to 240 minutes', 'Works without an account', 'Never alerts anyone'],
+    points: ['5 to 240 minutes', 'Works without an account', 'Custom website list'],
     link: { href: '/tutorial#focus', label: 'How Focus Mode works' },
   },
 ];
@@ -109,12 +94,12 @@ const STEPS = [
     text: 'Download it free for Chrome, Edge or Brave on a computer. Focus Mode and image blurring work right away.',
   },
   {
-    title: 'Create your free account',
-    text: 'Sign in from the extension and choose a display name in the dashboard.',
+    title: 'Turn on AI Blur',
+    text: 'Open the popup, enable AI Blur and grant access when your browser asks.',
   },
   {
-    title: 'Start or join a group',
-    text: 'Create a group and invite people with a link, or join one you were invited to. Its blocked websites apply at once.',
+    title: 'Start a Focus session',
+    text: 'Choose your distractions and a timer. Resolve lifts the blocks when your session ends.',
   },
 ];
 
@@ -125,12 +110,11 @@ const BROWSERS = [
   { id: 'firefox', name: 'Firefox (planned)' },
 ] as const;
 
-export default async function HomePage() {
-  const signedIn = await isSignedIn();
+export default function HomePage() {
   const faq = FAQ.flatMap((s) => s.items).filter((i) =>
     [
-      'Are accountability alerts on by default?',
-      'Can my group see my browsing?',
+      'What does Resolve do?',
+      'Does the timer survive a browser restart?',
       'Are my images uploaded to be checked?',
       'Which browsers are supported?',
     ].includes(i.q),
@@ -145,7 +129,7 @@ export default async function HomePage() {
         <div className={`${WRAP} py-20 text-center sm:py-28`}>
           <div className="mx-auto max-w-3xl">
             <h1 id="hero-title" className="rs-mask">
-              <span className="sr-only">Resolve: </span>
+              <span className="sr-only">Resolve</span>
               <span aria-hidden="true">
                 {(['light', 'dark'] as const).map((theme) => (
                   <Image
@@ -159,47 +143,24 @@ export default async function HomePage() {
                   />
                 ))}
               </span>
-              <span className="text-foreground mt-6 block text-xl font-medium sm:text-2xl">
-                A free browser extension for healthier online habits and voluntary accountability
-              </span>
             </h1>
             <div className="rs-after-headline">
+              <p className="mt-6 text-xl font-medium sm:text-2xl">Browse with intention</p>
               <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-lg leading-relaxed sm:text-xl">
-                Block the websites your group chooses, blur explicit images on your own device,
-                focus with timed sessions, and invite people you trust to encourage you.
+                Blur explicit images on your device and block distractions with a Focus timer.
               </p>
               <div className="mt-10 flex flex-wrap justify-center gap-3">
-                {signedIn ? (
-                  <Button asChild size="lg" className="h-12 px-6 text-[15px]">
-                    <Link href="/dashboard" prefetch={false}>
-                      Open your dashboard
-                      <ArrowRightIcon />
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button asChild size="lg" className="h-12 px-6 text-[15px]">
-                    <Link href="/downloads">
-                      <DownloadIcon />
-                      Download free
-                    </Link>
-                  </Button>
-                )}
+                <Button asChild size="lg" className="h-12 px-6 text-[15px]">
+                  <Link href="/downloads">
+                    <DownloadIcon /> Download free
+                  </Link>
+                </Button>
                 <Button asChild size="lg" variant="outline" className="h-12 px-6 text-[15px]">
-                  {signedIn ? (
-                    <Link href="/downloads">
-                      <DownloadIcon />
-                      Download the extension
-                    </Link>
-                  ) : (
-                    <Link href="/tutorial">
-                      See how it works
-                      <ArrowRightIcon />
-                    </Link>
-                  )}
+                  <Link href="/tutorial">See how it works</Link>
                 </Button>
               </div>
               <p className="text-muted-foreground mt-6 text-sm">
-                Free · No ads · Chrome, Edge and Brave on a computer
+                Free · No account required · Chrome, Edge and Brave on desktop
               </p>
             </div>
           </div>
@@ -214,13 +175,11 @@ export default async function HomePage() {
         <div className={`${WRAP} py-20 sm:py-24`}>
           <div className="max-w-2xl" data-reveal>
             <h2 id="features-title" className="font-display text-3xl leading-tight sm:text-4xl">
-              Four protections, one simple setup
+              AI Blur and Focus Mode
             </h2>
-            <p className="text-muted-foreground mt-4 text-lg">
-              Use what helps you. Each part works on its own.
-            </p>
+            <p className="text-muted-foreground mt-4 text-lg">Both features run in your browser.</p>
           </div>
-          <ul className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          <ul className="mt-12 grid gap-5 md:grid-cols-2">
             {FEATURES.map((f, i) => (
               <li
                 key={f.title}
@@ -267,17 +226,10 @@ export default async function HomePage() {
               Set up in minutes
             </h2>
             <p className="text-muted-foreground mt-4 text-lg">
-              Install first, then sign in. Your dashboard shows what is left to do, and the
-              extension follows your group automatically.
+              Open Resolve from your browser toolbar to get started.
             </p>
             <Button asChild className="mt-8">
-              {signedIn ? (
-                <Link href="/dashboard" prefetch={false}>
-                  Open your dashboard
-                </Link>
-              ) : (
-                <Link href="/tutorial#install">Follow the install guide</Link>
-              )}
+              <Link href="/tutorial#install">Follow the install guide</Link>
             </Button>
           </div>
           <ol className="space-y-4">
@@ -305,11 +257,11 @@ export default async function HomePage() {
         <div className={`${WRAP} grid gap-10 py-20 sm:py-24 lg:grid-cols-2 lg:items-center`}>
           <div data-reveal>
             <h2 id="privacy-title" className="font-display text-3xl leading-tight sm:text-4xl">
-              Accountability without surveillance
+              Private by design
             </h2>
             <p className="mt-4 text-lg text-slate-300">
-              Resolve is built around consent. Nothing about you is shared unless you choose it, and
-              even then, never your browsing.
+              AI Blur checks images locally. Focus settings and session deadlines stay in this
+              browser.
             </p>
             <Link
               href="/privacy"
@@ -320,10 +272,8 @@ export default async function HomePage() {
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
             {[
-              ['Alerts are off by default', 'You turn them on and choose who may receive them.'],
-              ['Partners must agree', 'Nobody receives anything until they accept.'],
-              ['No browsing history', 'Alerts never list the addresses you visit.'],
-              ['AI on your device', 'Images are checked in your browser, not uploaded.'],
+              ['AI on your device', 'The model is included in the extension.'],
+              ['Local settings', 'Your preferences and timer stay in this browser.'],
             ].map(([title, text], i) => (
               <li
                 key={title}
@@ -378,6 +328,21 @@ export default async function HomePage() {
             </Link>
           </div>
           <FaqList items={faq} name="home-faq" />
+        </div>
+      </section>
+
+      <section aria-labelledby="update-title" className="border-t">
+        <div className={`${WRAP} py-12`}>
+          <h2 id="update-title" className="font-display text-2xl">
+            A small update on Resolve
+          </h2>
+          <p className="text-muted-foreground mt-4 max-w-2xl">
+            I started Resolve as a free side project to help fellow believers walk faithfully
+            online. I can no longer afford to keep the cloud services running, so I’ve discontinued
+            accounts and Accountability Mode. AI Blur and Focus Mode are still here and work right
+            after installation.
+          </p>
+          <p className="mt-3 max-w-2xl">Thank you for using Resolve. Soli Deo Gloria!</p>
         </div>
       </section>
 

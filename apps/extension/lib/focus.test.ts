@@ -277,18 +277,17 @@ describe('Focus Mode sessions', () => {
   });
 });
 
-describe('covers', () => {
-  it('matches only the running session’s sites, never the exceptions', async () => {
+describe('custom domains', () => {
+  it('keeps custom blocking after a worker restart and removes it at expiry', async () => {
     const f = fakes();
     const focus = f.make();
-    expect(await focus.covers('www.facebook.com')).toBe(false);
-    await focus.start(25, { youtube: true, netflix: false, twitch: false });
-    expect(await focus.covers('www.facebook.com')).toBe(true);
-    expect(await focus.covers('m.youtube.com')).toBe(true);
-    expect(await focus.covers('accounts.youtube.com')).toBe(false);
-    expect(await focus.covers('netflix.com')).toBe(false);
-    expect(await focus.covers('casino.example')).toBe(false);
+    await focus.configure(NONE, 25, ['example.com']);
+    await focus.start(25, NONE);
+    await f.make().reconcile();
+    expect(f.focusRule()?.condition.requestDomains).toContain('example.com');
+    expect(f.focusRule()?.action.type).toBe('block');
     f.advance(26 * MIN);
-    expect(await focus.covers('www.facebook.com')).toBe(false);
+    await f.make().reconcile();
+    expect(f.focusRule()).toBeUndefined();
   });
 });

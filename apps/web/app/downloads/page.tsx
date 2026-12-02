@@ -22,8 +22,6 @@ export const metadata: Metadata = pageMetadata({
     'Download the free Resolve browser extension for Google Chrome, Microsoft Edge and Brave on a computer. Installing takes about five minutes.',
 });
 
-export const revalidate = 3600;
-
 type BrowserId = 'chrome' | 'edge' | 'brave' | 'firefox';
 
 const BROWSERS: { id: BrowserId; name: string; extensionsPage: string | null }[] = [
@@ -72,7 +70,8 @@ function BrowserCard({
               <>
                 <li>
                   Download and unzip the file into a folder you will keep (your browser runs Resolve
-                  from it).
+                  from it). If upgrading an unpacked copy, replace the files in its existing folder
+                  and reload Resolve.
                 </li>
                 <li>
                   Open <code className="text-foreground">{browser.extensionsPage}</code> and turn on
@@ -125,7 +124,7 @@ export default async function DownloadsPage() {
           <>
             <p>
               Resolve is free. Install it in Google Chrome, Microsoft Edge or Brave on a computer in
-              about five minutes; no account is needed to try Focus Mode or image blurring. Phones
+              about five minutes. AI Blur and Focus Mode are available without an account. Phones
               and tablets are not supported yet.
             </p>
             <p className="mt-4">
@@ -197,7 +196,7 @@ export default async function DownloadsPage() {
           <p className="text-muted-foreground mt-5 text-sm">
             Resolve is distributed directly from this website and GitHub Releases, not a browser
             store, so your browser installs it with Developer mode. After installing, pin it to the
-            toolbar and sign in from its popup. Next:{' '}
+            toolbar and open its popup. Next:{' '}
             <Link href="/tutorial#install" className="underline underline-offset-4">
               the step-by-step tutorial
             </Link>
@@ -223,12 +222,6 @@ export default async function DownloadsPage() {
             <li>
               <span className="font-medium">Only if you start Focus Mode and allow it:</span> access
               to the Focus Mode websites, so their blocked page can be shown.
-            </li>
-            <li>
-              <span className="font-medium">Only if you turn on blocked-visit alerts:</span> the
-              browser’s navigation events (“read your browsing history”), used to notice when a
-              blocked website was opened. Resolve keeps no history and never sends which website it
-              was.
             </li>
           </ul>
           <p className="text-muted-foreground mt-4 text-sm">

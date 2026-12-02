@@ -44,33 +44,3 @@ jobs:
           name: playwright-report
           path: tests/e2e/playwright-report
           retention-days: 7
-
-  terraform:
-    name: Terraform format and validate
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      matrix:
-        environment: [dev, prod]
-    defaults:
-      run:
-        working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - run: terraform fmt -check -recursive ../..
-      - run: terraform init -backend=false -input=false
-      - run: terraform validate
-
-  iac-scan:
-    name: Infrastructure security scan (Checkov)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      # Accepted findings and their reasons live in infrastructure/terraform/.checkov.yaml.
-      - run: pip install checkov==3.2.477
-      - run: checkov -d infrastructure/terraform --config-file infrastructure/terraform/.checkov.yaml

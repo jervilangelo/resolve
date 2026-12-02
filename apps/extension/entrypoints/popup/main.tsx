@@ -6,10 +6,9 @@
  */
 
 import { browser } from 'wxt/browser';
-import { AccountPanel } from '@/components/account-panel';
 import { BrandHeader } from '@/components/brand-header';
-import { FeatureStatus } from '@/components/feature-status';
 import { FocusPanel } from '@/components/focus-panel';
+import { MediaFilterPanel } from '@/components/media-filter-panel';
 import { mount } from '@/lib/mount';
 
 function Popup() {
@@ -20,12 +19,9 @@ function Popup() {
         <div className="rounded-xl border p-3">
           <FocusPanel />
         </div>
-        <AccountPanel />
-        <section aria-labelledby="popup-protection" className="space-y-2">
-          <h2 id="popup-protection" className="text-sm font-semibold">
-            Protection
-          </h2>
-          <FeatureStatus />
+        <section aria-label="AI Blur" className="space-y-2 rounded-xl border p-3">
+          <h2 className="text-sm font-semibold">AI Blur</h2>
+          <MediaFilterPanel />
         </section>
         <button
           type="button"

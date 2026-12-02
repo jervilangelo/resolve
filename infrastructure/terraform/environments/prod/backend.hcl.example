@@ -1,3 +1,0 @@
-bucket       = "REPLACE-terraform-state-bucket"
-key          = "resolve/prod/terraform.tfstate"
-region       = "ap-southeast-1"

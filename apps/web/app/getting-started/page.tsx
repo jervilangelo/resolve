@@ -5,9 +5,4 @@
  * See LICENSE for terms and applicable exceptions.
  */
 
-import { permanentRedirect } from 'next/navigation';
-
-/** The setup guide moved to the Tutorial; old links keep working. */
-export default function GettingStartedPage() {
-  permanentRedirect('/tutorial');
-}
+export { metadata, default } from '../tutorial/page';
