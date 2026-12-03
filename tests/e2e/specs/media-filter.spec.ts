@@ -276,7 +276,12 @@ test('no media or results leave the browser', async () => {
     constants: { logEventTypes: Record<string, number> };
     events: {
       type: number;
-      params?: { url?: string; initiator?: string; network_isolation_key?: string };
+      params?: {
+        url?: string;
+        method?: string;
+        initiator?: string;
+        network_isolation_key?: string;
+      };
     }[];
   };
   const startJob = log.constants.logEventTypes.URL_REQUEST_START_JOB;
@@ -287,9 +292,13 @@ test('no media or results leave the browser', async () => {
   const hostOf = (params: { url?: string }) => new URL(params.url ?? '').host;
   const local = [pageServer.port, crossServer.port].map((port) => `127.0.0.1:${String(port)}`);
   expect(requests.map(hostOf)).toContain(local[0]); // the log really captured this session
-
-  // Requests made by the extension or by the test pages: all to the local test servers only.
   const extensionOrigin = `chrome-extension://${extensionId}`;
+  const isPublicReleaseCheck = (params: (typeof requests)[number]) =>
+    params.url === 'https://api.github.com/repos/jervilangelo/bantaydns/releases/latest' &&
+    params.method === 'GET' &&
+    params.initiator === extensionOrigin;
+
+  // The public BantayDNS version probe is independent of media filtering.
   const ours = requests.filter((params) =>
     [params.initiator, params.network_isolation_key].some(
       (value) =>
@@ -297,11 +306,15 @@ test('no media or results leave the browser', async () => {
     ),
   );
   expect(ours.length).toBeGreaterThan(0);
-  expect([...new Set(ours.map(hostOf))].filter((host) => !local.includes(host))).toEqual([]);
+  expect(
+    ours.filter((params) => !isPublicReleaseCheck(params) && !local.includes(hostOf(params))),
+  ).toEqual([]);
   // Playwright's Chromium has no vendor background services, so there the whole browser must
   // stay local. Branded browsers (Edge, Brave) contact their vendors on their own.
   if ((process.env.RESOLVE_E2E_BROWSER ?? 'chromium') === 'chromium') {
-    expect([...new Set(requests.map(hostOf))].filter((host) => !local.includes(host))).toEqual([]);
+    expect(
+      requests.filter((params) => !isPublicReleaseCheck(params) && !local.includes(hostOf(params))),
+    ).toEqual([]);
   }
 
   const hits = [...pageServer.hits, ...crossServer.hits];

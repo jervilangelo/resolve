@@ -113,9 +113,7 @@ function BlockedPage() {
         >
           Choose to Walk Away
         </button>
-        <p className="text-muted-foreground mt-6 text-xs">
-          This website is restricted by Default Protection.
-        </p>
+        <p className="text-muted-foreground mt-6 text-xs">Protection powered by BantayDNS.</p>
       </div>
     </main>
   );

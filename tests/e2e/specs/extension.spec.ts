@@ -13,6 +13,9 @@ test('popup offers Focus Mode and AI Blur immediately', async ({ page, extension
   await expect(page.getByRole('img', { name: 'Resolve' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Focus Mode' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'AI Blur' })).toBeVisible();
+  const protection = page.getByRole('region', { name: 'Website Protection' });
+  await expect(protection.getByText('Protected', { exact: true })).toHaveCount(2);
+  await expect(protection.getByText(/^dataset-\d{4}\.\d{2}\.\d{2}\.\d+$/)).toBeVisible();
 });
 
 test('options page offers custom Focus websites', async ({ page, extensionId }) => {

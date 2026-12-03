@@ -7,7 +7,12 @@
 
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { FOCUS_PAGE, type FocusRule, createFocus } from '@/lib/focus';
+import {
+  BANTAYDNS_ALARM,
+  bundledProtection,
+  createProtectionUpdater,
+} from '@/lib/bantaydns-updates';
+import { FOCUS_PAGE, FOCUS_RULE_ID, type FocusRule, createFocus } from '@/lib/focus';
 import { createFilterController } from '@/lib/media/controller';
 import { createMediaEngine } from '@/lib/media/engine';
 import {
@@ -34,7 +39,7 @@ const dnrApi = (browser as { declarativeNetRequest?: typeof browser.declarativeN
 const focus = createFocus({
   dnr: dnrApi
     ? {
-        getRules: () => dnrApi.getDynamicRules(),
+        getRules: () => dnrApi.getDynamicRules({ ruleIds: [FOCUS_RULE_ID] }),
         update: (removeRuleIds: number[], addRules: FocusRule[]) =>
           dnrApi.updateDynamicRules({ removeRuleIds, addRules }),
       }
@@ -128,7 +133,7 @@ function handle(request: Request): Promise<unknown> {
 
 export default defineBackground(() => {
   // Dynamic rules and IndexedDB survive extension updates. Remove retired cloud state
-  // while preserving the Focus rule and local preferences.
+  // The retired IDs end at 99,999. Focus and BantayDNS own separate ranges above it.
   const cleanup = async () => {
     if (await privateStore.get('cloudRetirementComplete')) return;
     if (dnrApi) {
@@ -161,6 +166,20 @@ export default defineBackground(() => {
   // Reloading an unpacked extension can skip the update event. Check on worker startup and
   // record completion only after cleanup succeeds so the next start can retry.
   void cleanup().catch(console.error);
+
+  if (dnrApi) {
+    const sync = createProtectionUpdater(dnrApi, privateStore, bundledProtection);
+    // Browsers may clear alarms on restart. Recreate the schedule if it is missing.
+    const start = async () => {
+      const missing = !(await browser.alarms.get(BANTAYDNS_ALARM));
+      if (missing) await browser.alarms.create(BANTAYDNS_ALARM, { periodInMinutes: 24 * 60 });
+      await sync(missing);
+    };
+    void start().catch(console.error);
+    browser.alarms.onAlarm.addListener((alarm) => {
+      if (alarm.name === BANTAYDNS_ALARM) void sync(true).catch(console.error);
+    });
+  }
 
   // Focus Mode is local and needs no account: restore its rules on every worker start, and switch
   // between the Focus page and a plain block when site access is granted or withdrawn.

@@ -12,6 +12,7 @@ next-env.d.ts
 assets
 apps/web/public
 apps/extension/public
+apps/extension/data/bantaydns
 LICENSE
 docs
 README.md

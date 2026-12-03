@@ -7,3 +7,9 @@ https://github.com/jervilangelo/resolve/blob/main/LICENSE
 
 Third-party components keep their own licenses. The on-device image model and its license
 are in models/nsfw/NOTICE.txt.
+
+Resolve uses the BantayDNS expanded adult and gambling dataset. Original dataset
+contributions use CC0 1.0 and imported records retain their upstream terms.
+The bundled release and dated evidence are available at
+https://github.com/jervilangelo/bantaydns/releases/tag/dataset-2026.12.02.6
+See the files in bantaydns/ for attribution and the applicable CC0, MIT and Unlicense terms.

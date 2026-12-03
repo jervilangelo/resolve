@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { BrandHeader } from '@/components/brand-header';
 import { FocusPanel } from '@/components/focus-panel';
 import { MediaFilterPanel } from '@/components/media-filter-panel';
+import { ProtectionPanel } from '@/components/protection-panel';
 import { mount } from '@/lib/mount';
 
 function Card({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -28,6 +29,7 @@ function Options() {
       <BrandHeader />
       <main className="space-y-4 p-6">
         <h1 className="font-display mb-2 text-2xl">Settings</h1>
+        <ProtectionPanel />
         <section aria-label="Focus Mode" className="bg-card rounded-2xl border p-5">
           <FocusPanel editDomains />
         </section>

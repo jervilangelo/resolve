@@ -7,11 +7,6 @@
 
 import { normalizeDomain } from '@resolve/domain-policy';
 
-// Add bare hostnames here. Each entry covers the domain and its subdomains.
-export const DEFAULT_PROTECTION_BLOCKLIST: readonly string[] = [
-  // Developer-maintained. Focus distractions belong in the list below.
-];
-
 export const FOCUS_MODE_BLOCKLIST: readonly string[] = [
   'facebook.com',
   'fb.com',
@@ -54,21 +49,4 @@ export function normalizedDomains(entries: readonly string[]): string[] {
       }),
     ),
   ].sort();
-}
-
-// Static rules are active before the worker wakes. The redirect takes priority over Focus.
-export function defaultProtectionRules(entries: readonly string[]) {
-  const requestDomains = normalizedDomains(entries);
-  if (requestDomains.length === 0) return [];
-  const condition = { requestDomains, resourceTypes: ['main_frame'] };
-  return [
-    {
-      id: 1,
-      priority: 3,
-      action: { type: 'redirect', redirect: { extensionPath: '/blocked.html' } },
-      condition,
-    },
-    // A browser that withholds site access can still apply the block action.
-    { id: 2, priority: 2, action: { type: 'block' }, condition },
-  ];
 }

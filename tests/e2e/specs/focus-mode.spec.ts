@@ -5,9 +5,9 @@
  * See LICENSE for terms and applicable exceptions.
  */
 
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { defaultProtectionRules } from '../../../apps/extension/lib/blocklists';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -29,6 +29,7 @@ const extensionPath = path.resolve(
 async function withLocalSites<T>(
   run: (context: BrowserContext, base: (host: string) => string) => Promise<T>,
   buildPath = extensionPath,
+  profile = '',
 ) {
   const server = createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'text/html' });
@@ -36,7 +37,7 @@ async function withLocalSites<T>(
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as AddressInfo).port;
-  const context = await chromium.launchPersistentContext('', {
+  const context = await chromium.launchPersistentContext(profile, {
     ...browserLaunchOptions(),
     args: [
       `--disable-extensions-except=${buildPath}`,
@@ -95,50 +96,197 @@ async function blocked(context: BrowserContext, url: string): Promise<boolean> {
   }
 }
 
-test('Default Protection and Focus use their own pages and remain independent', async () => {
+test('the bundled adult and gambling rules block immediately without a worker or internet', async () => {
   const build = mkdtempSync(path.join(tmpdir(), 'resolve-protection-'));
   try {
     cpSync(extensionPath, build, { recursive: true });
-    writeFileSync(
-      path.join(build, 'default-protection.json'),
-      JSON.stringify(
-        defaultProtectionRules(['protected.example', 'reddit.com', 'PROTECTED.EXAMPLE']),
-      ),
-    );
+    const manifestPath = path.join(build, 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { background?: unknown };
+    delete manifest.background;
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    const rules = JSON.parse(readFileSync(path.join(build, 'default-protection.json'), 'utf8')) as {
+      action: { type: string };
+      condition: { requestDomains: string[] };
+    }[];
+    const batches = rules.filter(({ action }) => action.type === 'redirect');
+    const sampled = batches
+      .filter((_, index) => index % Math.ceil(batches.length / 10) === 0)
+      .map(({ condition }) => condition.requestDomains.at(-1))
+      .filter((host) => host !== undefined);
     await withLocalSites(async (context, url) => {
-      const extensionId = new URL((await worker(context)).url()).host;
-      const ui = await context.newPage();
-      await ui.goto(`chrome-extension://${extensionId}/options.html`);
-      await expect(ui.getByRole('heading', { name: 'Focus Mode' })).toBeVisible();
-
-      const page = await context.newPage();
-      await page.goto(url('sub.protected.example'));
-      await expect(page).toHaveURL(/\/blocked\.html$/);
-      await expect(page.getByRole('heading', { name: 'Access Blocked' })).toBeVisible();
-      expect(await blocked(context, url('notprotected.example'))).toBe(false);
-      expect(await blocked(context, url('messenger.com'))).toBe(false);
-
-      const custom = ui.getByRole('textbox', { name: 'Custom websites' });
-      await custom.fill('custom.example');
-      await ui.getByRole('button', { name: 'Save websites' }).click();
-      await expect(ui.getByRole('button', { name: /Start Focus/ })).toBeEnabled();
-      expect((await startFocus(ui)).enforcement).toBe('on');
-      await page.goto(url('sub.custom.example'));
-      await expect(page).toHaveURL(/\/focus\.html$/);
-      await expect(page.getByRole('timer')).toBeVisible();
-      await page.goto(url('www.reddit.com'));
-      await expect(page).toHaveURL(/\/blocked\.html$/);
-      expect(await blocked(context, url('www.messenger.com'))).toBe(true);
-      expect(await blocked(context, url('notcustom.example'))).toBe(false);
-      expect(await blocked(context, url('www.youtube.com'))).toBe(false);
-
-      expect((await endFocus(ui)).enforcement).toBe('off');
-      expect(await blocked(context, url('custom.example'))).toBe(false);
-      expect(await blocked(context, url('messenger.com'))).toBe(false);
-      expect(await blocked(context, url('www.reddit.com'))).toBe(true);
+      expect(context.serviceWorkers()).toHaveLength(0);
+      for (const host of ['pornhub.com', 'arenaplus.ph', 'arenaplus.ph.']) {
+        const page = await context.newPage();
+        await page.goto(url(host));
+        await expect(page).toHaveURL(/\/blocked\.html$/);
+        await expect(page.getByText('Protection powered by BantayDNS.')).toBeVisible();
+        await page.close();
+      }
+      expect(await blocked(context, url('unlisted.arenaplus.ph'))).toBe(false);
+      expect(await blocked(context, url('notarenaplus.ph'))).toBe(false);
+      expect(sampled).toHaveLength(10);
+      for (const host of sampled) expect(await blocked(context, url(host)), host).toBe(true);
     }, build);
   } finally {
     rmSync(build, { recursive: true, force: true });
+  }
+});
+
+test('Default Protection and Focus use their own pages and remain independent', async () => {
+  await withLocalSites(async (context, url) => {
+    const extensionId = new URL((await worker(context)).url()).host;
+    const ui = await context.newPage();
+    await ui.goto(`chrome-extension://${extensionId}/options.html`);
+    await expect(ui.getByRole('heading', { name: 'Focus Mode' })).toBeVisible();
+    const custom = ui.getByRole('textbox', { name: 'Custom websites' });
+    await custom.fill('custom.example\narenaplus.ph');
+    await ui.getByRole('button', { name: 'Save websites' }).click();
+    expect((await startFocus(ui)).enforcement).toBe('on');
+    const page = await context.newPage();
+    await page.goto(url('sub.custom.example'));
+    await expect(page).toHaveURL(/\/focus\.html$/);
+    await expect(page.getByRole('timer')).toBeVisible();
+    await page.goto(url('arenaplus.ph'));
+    await expect(page).toHaveURL(/\/blocked\.html$/);
+    expect(await blocked(context, url('www.messenger.com'))).toBe(true);
+    expect(await blocked(context, url('www.youtube.com'))).toBe(false);
+    expect((await endFocus(ui)).enforcement).toBe('off');
+    expect(await blocked(context, url('custom.example'))).toBe(false);
+    expect(await blocked(context, url('messenger.com'))).toBe(false);
+    expect(await blocked(context, url('arenaplus.ph'))).toBe(true);
+  });
+});
+
+test('a verified release replaces the bundled snapshot through the background alarm', async () => {
+  test.setTimeout(60_000);
+  const { version: current } = JSON.parse(
+    readFileSync(path.join(extensionPath, 'bantaydns-version.json'), 'utf8'),
+  ) as { version: string };
+  const parts = current.split('.');
+  const version = [...parts.slice(0, -1), String(Number(parts.at(-1)) + 1)].join('.');
+  const downloads = 'https://github.com/jervilangelo/bantaydns/releases/download/' + version + '/';
+  const files: Record<string, string> = {};
+  function asset(name: string, contents: string, count = 1) {
+    const url = downloads + name;
+    files[url] = contents;
+    const sha256 = createHash('sha256').update(contents).digest('hex');
+    const bytes = Buffer.byteLength(contents);
+    return {
+      name,
+      bytes,
+      sha256,
+      size: bytes,
+      count,
+      scope: 'explicit',
+      state: 'uploaded',
+      browser_download_url: url,
+      digest: 'sha256:' + sha256,
+    };
+  }
+  const source_ids = ['bantaydns-philippine-verified'];
+  const adult = asset(
+    'philippine-adult.jsonl',
+    JSON.stringify({
+      domain: 'adult.example',
+      match_scope: 'exact-host',
+      source_ids,
+    }),
+  );
+  const gambling = asset(
+    'philippine-gambling.jsonl',
+    JSON.stringify({
+      domain: 'gambling.example',
+      match_scope: 'domain-subtree',
+      source_ids,
+    }),
+  );
+  const expanded = asset(
+    'expanded-combined.csv',
+    'domain,match_scope,source_ids\nadult.example,exact-host,bantaydns-philippine-verified\ngambling.example,domain-subtree,bantaydns-philippine-verified\n',
+    2,
+  );
+  const index = asset(
+    'website.json',
+    JSON.stringify({
+      version,
+      updated_at: '2026-12-02T11:00:00Z',
+      datasets: {
+        'philippine-adult': { count: 1, formats: { jsonl: adult } },
+        'philippine-gambling': { count: 1, formats: { jsonl: gambling } },
+        'expanded-combined': { count: 2, formats: { csv: expanded } },
+      },
+    }),
+  );
+  files['https://api.github.com/repos/jervilangelo/bantaydns/releases/latest'] = JSON.stringify({
+    tag_name: version,
+    draft: false,
+    prerelease: false,
+    assets: [index, adult, gambling, expanded],
+  });
+
+  const profile = mkdtempSync(path.join(tmpdir(), 'resolve-expanded-update-'));
+  try {
+    await withLocalSites(
+      async (context, url) => {
+        const sw = await worker(context);
+        const ui = await context.newPage();
+        await ui.goto(new URL('/popup.html', sw.url()).href);
+        await expect(ui.getByText(current, { exact: true })).toBeVisible();
+        expect(await blocked(context, url('arenaplus.ph'))).toBe(true);
+
+        await sw.evaluate((fixtures) => {
+          const localFetch = globalThis.fetch;
+          globalThis.fetch = (input, init) => {
+            if (typeof input !== 'string' || !Object.hasOwn(fixtures, input)) {
+              return localFetch(input, init);
+            }
+            const response = new Response(fixtures[input]);
+            Object.defineProperty(response, 'url', { value: input });
+            return Promise.resolve(response);
+          };
+          return chrome.alarms.create('bantaydns-release-check', {
+            when: Date.now() + 100,
+            periodInMinutes: 1440,
+          });
+        }, files);
+
+        await expect
+          .poll(
+            async () => {
+              await ui.reload();
+              return ui.getByText(version, { exact: true }).count();
+            },
+            { timeout: 15_000 },
+          )
+          .toBe(1);
+        expect(await blocked(context, url('arenaplus.ph'))).toBe(false);
+        expect(await blocked(context, url('adult.example'))).toBe(true);
+        expect(await blocked(context, url('unlisted.adult.example'))).toBe(false);
+        expect(await blocked(context, url('sub.gambling.example'))).toBe(true);
+      },
+      extensionPath,
+      profile,
+    );
+    await withLocalSites(
+      async (context, url) => {
+        const sw = await worker(context);
+        const ui = await context.newPage();
+        await ui.goto(new URL('/popup.html', sw.url()).href);
+        await expect
+          .poll(async () => {
+            await ui.reload();
+            return ui.getByText(version, { exact: true }).count();
+          })
+          .toBe(1);
+        expect(await blocked(context, url('arenaplus.ph'))).toBe(false);
+        expect(await blocked(context, url('adult.example'))).toBe(true);
+        expect(await blocked(context, url('sub.gambling.example'))).toBe(true);
+      },
+      extensionPath,
+      profile,
+    );
+  } finally {
+    rmSync(profile, { recursive: true, force: true });
   }
 });
 
@@ -164,9 +312,12 @@ test('Focus Mode sends no network requests and the popup shows the enforced stat
   await popup.reload();
   await expect(popup.getByRole('timer')).toHaveText(/^2[45]:\d\d$/);
   await endFocus(popup);
-  // Nothing about Focus Mode leaves the browser (the API and Cognito hosts are the only ones
-  // the extension can contact; neither is called for Focus).
-  expect(requests).toEqual([]);
+  // A fresh profile may check the public release independently of Focus Mode.
+  expect(
+    requests.filter(
+      (url) => url !== 'https://api.github.com/repos/jervilangelo/bantaydns/releases/latest',
+    ),
+  ).toEqual([]);
 });
 
 test('the Focus page is branded, never names the site, and offers no way to turn Focus off', async ({
