@@ -7,7 +7,6 @@
   </picture>
 </a>
 
-<h1>Resolve</h1>
 <p>A free Christian browser extension for intentional browsing and digital discipline.</p>
 
 <p><a href="https://getresolved.site">Website</a> · <a href="https://getresolved.site/downloads/">Download</a> · <a href="https://getresolved.site/tutorial/">Tutorial</a></p>
