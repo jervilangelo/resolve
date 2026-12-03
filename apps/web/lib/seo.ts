@@ -11,14 +11,15 @@ import { publicEnv } from '@/lib/env';
 export const SITE_NAME = 'Resolve';
 /** The descriptive name used where it reads naturally (search results, profiles, structured data). */
 export const PRODUCT_NAME = 'Resolve Browser Extension';
+export const SITE_TITLE = 'Resolve | Free Christian Website Blocker and Browser Extension';
 export const SITE_DESCRIPTION =
-  'A free browser extension with on-device AI Blur and a Focus timer that blocks distractions. No account required.';
+  'A free Christian browser extension with BantayDNS adult and gambling website blocking, on-device AI Blur, and a Focus timer. No account required.';
 
 export const OG_IMAGE = {
   url: '/og-image.png',
   width: 1200,
   height: 630,
-  alt: 'Resolve: a free browser extension for on-device AI Blur and a Focus timer',
+  alt: 'Resolve · Take every thought captive. BantayDNS Website Protection, AI Blur, and Focus Mode.',
 };
 
 /**
@@ -27,6 +28,7 @@ export const OG_IMAGE = {
  */
 export const PUBLIC_PATHS = [
   '/',
+  '/website-protection',
   '/downloads',
   '/tutorial',
   '/faq',
@@ -39,9 +41,7 @@ export type PublicPath = (typeof PUBLIC_PATHS)[number];
 
 /** The one absolute form of a public URL, shared by canonicals, the sitemap and structured data. */
 export function absoluteUrl(path: string): string {
-  const url = new URL(path, publicEnv.NEXT_PUBLIC_SITE_URL);
-  // Next.js writes the home canonical without the trailing slash; match it everywhere.
-  return path === '/' ? url.origin : url.toString();
+  return new URL(path.endsWith('/') ? path : `${path}/`, publicEnv.NEXT_PUBLIC_SITE_URL).href;
 }
 
 /** Metadata for a public page: its own canonical URL and a matching social preview. */
@@ -74,7 +74,7 @@ export function pageMetadata({
       card: 'summary_large_image',
       title: shareTitle,
       description,
-      images: [OG_IMAGE.url],
+      images: [{ url: OG_IMAGE.url, alt: OG_IMAGE.alt }],
     },
   };
 }

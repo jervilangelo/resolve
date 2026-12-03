@@ -10,6 +10,8 @@ export const CONTACT_EMAIL = 'resolved.site@gmail.com';
 
 export const REPOSITORY = 'jervilangelo/resolve';
 export const RELEASES_URL = `https://github.com/${REPOSITORY}/releases`;
+export const BANTAYDNS_REPOSITORY = 'https://github.com/jervilangelo/bantaydns';
+export const BANTAYDNS_SITE = 'https://jervilangelo.github.io/bantaydns/';
 
 /**
  * The GCash (InstaPay QR Ph) code for voluntary donations, cropped from the owner's GCash QR with

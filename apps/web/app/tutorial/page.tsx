@@ -18,12 +18,13 @@ export const metadata: Metadata = pageMetadata({
   path: '/tutorial',
   title: 'Tutorial: install and use Resolve',
   description:
-    'Step-by-step guide with screenshots: install Resolve, turn on AI Blur, use the Focus timer and fix common problems.',
+    'Install Resolve, check BantayDNS Website Protection, adjust on-device AI Blur, and use the Focus timer. Includes browser setup and troubleshooting.',
 });
 
 const SECTIONS = [
   { id: 'get', title: 'Get Resolve' },
   { id: 'install', title: 'Install the extension' },
+  { id: 'protection', title: 'Check Website Protection' },
   { id: 'blurring', title: 'Blur sensitive images' },
   { id: 'focus', title: 'Use Focus Mode' },
   { id: 'help', title: 'Fix common problems' },
@@ -114,7 +115,7 @@ export default function TutorialPage() {
             How to use Resolve
           </h1>
           <p className="text-muted-foreground mt-5 max-w-2xl text-lg leading-relaxed sm:text-xl">
-            Install Resolve, turn on AI Blur, and start a timed Focus session.
+            Install Resolve, check BantayDNS website protection, and set up AI Blur and Focus Mode.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg">
@@ -149,14 +150,20 @@ export default function TutorialPage() {
         <article className="max-w-3xl pb-20">
           <Section id="get">
             <p>
-              Resolve is a free {b('browser extension')} with on-device AI Blur and a Focus timer.
+              Resolve is a free Christian {b('browser extension')} with BantayDNS Website
+              Protection, on-device AI Blur and a Focus timer.
             </p>
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 Works on a computer in {b('Google Chrome')}, {b('Microsoft Edge')} and {b('Brave')}.
               </li>
               <li>
-                Firefox is planned but not available yet. Phones and tablets are not supported.
+                Firefox supports Website Protection and Focus Mode through a temporary desktop
+                installation. The{' '}
+                <Link href="/downloads#browsers" className="underline underline-offset-4">
+                  downloads page
+                </Link>{' '}
+                has Firefox instructions. AI Blur requires a Chromium browser.
               </li>
               <li>
                 Resolve is not in a browser store. It is distributed directly from the{' '}
@@ -166,13 +173,6 @@ export default function TutorialPage() {
                 and from Resolve’s GitHub Releases.
               </li>
             </ul>
-            <Shot
-              src="download-page.png"
-              width={1100}
-              height={742}
-              alt="The Resolve Download page showing the latest version, with a Download button for Google Chrome, Microsoft Edge and Brave, and Firefox marked as not available yet."
-              caption="The Download page. Every supported browser uses the same file."
-            />
           </Section>
 
           <Section id="install">
@@ -239,34 +239,47 @@ export default function TutorialPage() {
             </Note>
           </Section>
 
+          <Section id="protection">
+            <p>
+              Website Protection is enabled by default. Open the popup and check Website Protection
+              for the active BantayDNS dataset version and enforced hostname count. This covers
+              listed pornography and gambling websites independently of Focus Mode.
+            </p>
+            <p>
+              <Link href="/website-protection" className="underline underline-offset-4">
+                See how BantayDNS blocking and automatic updates work
+              </Link>
+              .
+            </p>
+            <Shot
+              narrow
+              src="protection-popup.png"
+              width={320}
+              height={742}
+              alt="Resolve popup showing the enforced hostname count and active BantayDNS dataset, followed by Focus Mode and AI Blur."
+              caption="The popup shows the dataset active in this installation."
+            />
+          </Section>
+
           <Section id="blurring">
             <p>
-              {b('Optional.')} Resolve can blur explicit images and video frames as pages load. An
-              AI model packaged inside the extension checks each image on your own computer. Images
-              are never uploaded, stored or shared.
+              AI Blur is enabled by default on supported Chromium browsers when Resolve has site
+              access. A bundled model checks supported images and video frames on your computer,
+              where potentially explicit media can be blurred.
             </p>
             <Steps>
               <li>
-                In the popup choose {b('Settings')}, then under {b('Media blurring')} turn on{' '}
-                {b('Blur sensitive images and videos')}.
+                Open {b('Settings')} from the popup and find {b('AI Blur')}.
               </li>
               <li>
-                Your browser asks to let Resolve read and change data on the sites you visit. Choose{' '}
-                {b('Allow')}: blurring needs to see the images on each page. If you decline,
-                blurring stays off.
+                If AI Blur reports that site access is needed, check Resolve’s site permissions in
+                your browser’s extension settings.
               </li>
               <li>
                 Choose a {b('Sensitivity')}: {b('Strict')}, {b('Balanced')} (recommended) or{' '}
                 {b('Relaxed')}.
               </li>
             </Steps>
-            <Shot
-              src="blur-settings.png"
-              width={624}
-              height={217}
-              alt="The AI Blur settings with the blur checkbox off and an explanation of on-device processing."
-              caption="Open Settings to turn on AI Blur and choose your sensitivity."
-            />
             <p>
               What you will see: images start blurred and clear within a moment once they are
               checked. Anything judged explicit stays blurred. Some videos and images do not let
@@ -298,9 +311,8 @@ export default function TutorialPage() {
                 select {b('YouTube')}, {b('Netflix')} or {b('Twitch')}.
               </li>
               <li>
-                Choose {b('Start Focus')}. The first time, your browser may ask for access to these
-                websites; allowing it lets Resolve show its Focus page instead of the browser’s
-                plain error page.
+                Choose {b('Start Focus')}. Site access lets Resolve show its Focus page when it
+                blocks a navigation.
               </li>
             </Steps>
             <div className="grid items-start gap-6 sm:grid-cols-[20rem_1fr]">
@@ -354,10 +366,7 @@ export default function TutorialPage() {
                 off again.
               </figcaption>
             </figure>
-            <Note>
-              Focus Mode never changes your group’s blocked websites; those keep working whether
-              Focus Mode is on or off.
-            </Note>
+            <Note>BantayDNS Website Protection stays active when the Focus timer ends.</Note>
           </Section>
 
           <Section id="help">
@@ -381,7 +390,7 @@ export default function TutorialPage() {
                 ],
                 [
                   'I see the browser’s own blocked page, not Resolve’s.',
-                  'The website is blocked either way. To see Resolve’s screens, allow site access when starting Focus Mode. Sessions with custom domains use the browser’s block screen.',
+                  'The website is blocked either way. Check Resolve’s site access in your browser’s extension settings if you want to see Resolve’s block page.',
                 ],
               ].map(([q, a]) => (
                 <div key={q} className="bg-muted/50 rounded-2xl p-5 sm:p-6">

@@ -8,7 +8,7 @@
 import type { MetadataRoute } from 'next';
 import { PUBLIC_PATHS, absoluteUrl } from '@/lib/seo';
 
-/** Only the canonical public pages; the dashboard, sign-in and invitations are never listed. */
+/** Canonical pages served by the static export. */
 export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {

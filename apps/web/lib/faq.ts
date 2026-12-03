@@ -17,15 +17,33 @@ export const FAQ: { id: string; title: string; items: FaqItem[] }[] = [
     items: [
       {
         q: 'What does Resolve do?',
-        a: 'Resolve is a free browser extension. AI Blur checks images and supported video frames on your device. Focus Mode blocks distracting websites for a set time. You can use both without an account.',
+        a: 'Resolve is a free Christian browser extension. BantayDNS blocks listed pornography and gambling websites, AI Blur checks supported media locally, and Focus Mode blocks distractions on a timer. No account is required.',
       },
       {
         q: 'Which browsers are supported?',
-        a: 'The full extension works in Google Chrome, Microsoft Edge and Brave on a computer. Phones are unsupported.',
+        a: 'The full extension works in desktop Chrome, Edge and Brave. Firefox can load a temporary build with Website Protection and Focus Mode. AI Blur requires a Chromium browser. Phones are unsupported.',
       },
       {
         q: 'How do I install it?',
         a: 'Download and unzip the latest release. From your browser’s extensions page, turn on Developer mode and choose Load unpacked. Open Resolve from the toolbar.',
+      },
+    ],
+  },
+  {
+    id: 'website-protection',
+    title: 'BantayDNS website protection',
+    items: [
+      {
+        q: 'Does Resolve block online gambling and pornography websites?',
+        a: 'Resolve blocks listed adult and gambling hostnames using BantayDNS, which covers Philippine and international websites. You can check the active dataset and enforced hostname count in the extension.',
+      },
+      {
+        q: 'Does website protection work without Focus Mode?',
+        a: 'Yes. Website Protection is enabled by default. Focus Mode applies separate, timed restrictions to distractions and your custom Focus list.',
+      },
+      {
+        q: 'Why can I still open a website?',
+        a: 'The hostname may be absent from the active list, or the entry may cover a different hostname. Check the dataset version in the popup. Resolve verifies public BantayDNS updates before applying them.',
       },
     ],
   },

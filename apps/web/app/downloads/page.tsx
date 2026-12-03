@@ -17,9 +17,9 @@ import { pageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = pageMetadata({
   path: '/downloads',
-  title: 'Download Resolve for Chrome, Edge and Brave',
+  title: 'Download the Free Resolve Browser Extension',
   description:
-    'Download the free Resolve browser extension for Google Chrome, Microsoft Edge and Brave on a computer. Installing takes about five minutes.',
+    'Download Resolve for desktop Chrome, Edge and Brave, or try the temporary Firefox build. Free website protection powered by BantayDNS.',
 });
 
 type BrowserId = 'chrome' | 'edge' | 'brave' | 'firefox';
@@ -60,7 +60,11 @@ function BrowserCard({
               : 'bg-muted text-muted-foreground',
           )}
         >
-          {available ? 'Available' : 'Not available yet'}
+          {available
+            ? browser.id === 'firefox'
+              ? 'Temporary install'
+              : 'Available'
+            : 'Unavailable'}
         </span>
       </div>
       {available ? (
@@ -90,6 +94,10 @@ function BrowserCard({
                   <code className="text-foreground">about:debugging#/runtime/this-firefox</code>.
                 </li>
                 <li>Choose “Load Temporary Add-on” and select the file.</li>
+                <li>
+                  Website Protection and Focus Mode are available. AI Blur requires a Chromium
+                  browser. Firefox removes the temporary add-on when it restarts.
+                </li>
               </>
             )}
           </ol>
@@ -102,9 +110,7 @@ function BrowserCard({
         </>
       ) : (
         <p className="text-muted-foreground mt-5 text-sm">
-          {browser.id === 'firefox'
-            ? 'A Firefox version is planned. It is not ready to install yet.'
-            : 'There is no published build to install yet.'}
+          Check GitHub Releases for downloads for this browser.
         </p>
       )}
     </li>
@@ -123,9 +129,9 @@ export default async function DownloadsPage() {
         intro={
           <>
             <p>
-              Resolve is free. Install it in Google Chrome, Microsoft Edge or Brave on a computer in
-              about five minutes. AI Blur and Focus Mode are available without an account. Phones
-              and tablets are not supported yet.
+              Resolve is free and works without an account. Install the desktop extension in Chrome,
+              Edge or Brave for all three features, or load the temporary Firefox build for Website
+              Protection and Focus Mode.
             </p>
             <p className="mt-4">
               <Link
@@ -210,18 +216,16 @@ export default async function DownloadsPage() {
           </h2>
           <ul className="space-y-3 leading-relaxed">
             <li>
-              <span className="font-medium">Always:</span> blocking websites (your browser may call
-              this “block content on any page”), signing you in, and fetching your group’s list from
-              Resolve’s own servers.
+              Website blocking permissions let your browser apply the bundled BantayDNS rules and
+              temporary Focus Mode restrictions locally.
             </li>
             <li>
-              <span className="font-medium">Only if you turn on image blurring:</span> access to the
-              pages you visit (“read and change all your data on all websites”) so images can be
-              checked on your computer. Nothing is uploaded.
+              Site access lets Resolve show its block page and lets AI Blur read supported media on
+              Chromium browsers. Your browser lets you manage this access.
             </li>
             <li>
-              <span className="font-medium">Only if you start Focus Mode and allow it:</span> access
-              to the Focus Mode websites, so their blocked page can be shown.
+              Your browser’s alarms let Resolve end Focus sessions and check for public BantayDNS
+              updates.
             </li>
           </ul>
           <p className="text-muted-foreground mt-4 text-sm">

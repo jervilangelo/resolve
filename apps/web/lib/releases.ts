@@ -44,7 +44,8 @@ export async function latestRelease(): Promise<ReleaseLookup> {
         'user-agent': 'resolve-website',
         ...(process.env.GITHUB_TOKEN && { authorization: `Bearer ${process.env.GITHUB_TOKEN}` }),
       },
-      cache: 'force-cache',
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(10_000),
     });
     if (res.status === 404) return { state: 'none' };
     if (!res.ok) return { state: 'unavailable' };

@@ -11,18 +11,27 @@ import { pageMetadata } from '@/lib/seo';
 export const metadata = pageMetadata({
   path: '/privacy',
   title: 'Privacy policy',
-  description: 'How Resolve processes media, stores settings, and handles legacy account data.',
+  description:
+    'How Resolve applies BantayDNS rules, processes images on your device, and stores Focus settings in your browser.',
 });
 
 export default function PrivacyPage() {
   return (
-    <ProsePage title="Privacy policy" updated="2 December 2026">
+    <ProsePage title="Privacy policy" updated="3 December 2026">
       <Section title="Local settings and Focus sessions">
         <p>
           Resolve works without an account. The extension saves your preferences, Focus block list
           and session deadline in your browser’s local extension storage. It uses those settings to
           block websites on this device. Resolve does not sync these settings or send browsing
           history or timer activity to a server.
+        </p>
+      </Section>
+      <Section title="BantayDNS website protection">
+        <p>
+          Resolve applies bundled and downloaded BantayDNS rules in your browser. It checks GitHub
+          Releases for public dataset updates and saves the active version locally. Requests for
+          those files do not include the sites you visit, your browsing history, or your Focus
+          settings. GitHub receives the normal network information needed to serve the downloads.
         </p>
       </Section>
       <Section title="AI Blur">

@@ -8,19 +8,22 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-test('home page leads with the logo as its heading and the availability line', async ({ page }) => {
+test('home page shows the mission heading, brand artwork and browser availability', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page).toHaveTitle(/Resolve/);
-  // The hero heading is the logo; its accessible name is the brand.
-  await expect(page.getByRole('heading', { level: 1, name: 'Resolve' })).toBeVisible();
-  await expect(page.locator('h1 img[src*="horizontal-light.svg"]')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Take every thought captive' }),
+  ).toBeVisible();
+  const hero = page.locator('section[aria-labelledby="hero-title"]');
+  await expect(hero.locator('img[src*="horizontal-light.svg"]')).toBeVisible();
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect(page.getByRole('heading', { level: 1, name: 'Resolve' })).toBeVisible();
-  await expect(page.locator('h1 img[src*="horizontal-dark.svg"]')).toBeVisible();
+  await expect(hero.locator('img[src*="horizontal-dark.svg"]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Resolve home' })).toBeVisible();
-  await expect(page.getByText('Free · No account required · Chrome, Edge and Brave')).toBeVisible();
+  await expect(page.getByText('No account required · Chrome, Edge and Brave')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -58,6 +61,7 @@ test.describe('accessibility (WCAG 2.1 A/AA, axe)', () => {
       '/about',
       '/faq',
       '/downloads/',
+      '/website-protection/',
     ]) {
       test(`${path} in ${scheme} mode has no violations`, async ({ page }) => {
         // Reduced motion: contrast is measured on the settled page, not mid-animation.
@@ -79,6 +83,7 @@ test('public information pages render and are linked from every page', async ({ 
     ['Tutorial', 'How to use Resolve'],
     ['FAQ', 'Frequently asked questions'],
     ['Download', 'Download Resolve'],
+    ['Website Protection', 'Website Protection powered by BantayDNS'],
     ['Support Resolve', 'Help keep Resolve available'],
     ['Privacy', 'Privacy policy'],
     ['Terms', 'Terms of use'],
@@ -96,6 +101,7 @@ test('the tutorial covers the whole journey with described media', async ({ page
   for (const name of [
     'Get Resolve',
     'Install the extension',
+    'Check Website Protection',
     'Blur sensitive images',
     'Use Focus Mode',
     'Fix common problems',
@@ -103,7 +109,8 @@ test('the tutorial covers the whole journey with described media', async ({ page
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   const images = page.locator('article img');
-  expect(await images.count()).toBeGreaterThanOrEqual(4);
+  await expect(page.getByRole('img', { name: /active BantayDNS dataset/ })).toBeVisible();
+  expect(await images.count()).toBeGreaterThanOrEqual(3);
   for (const alt of await images.evaluateAll((els) => els.map((e) => e.getAttribute('alt')))) {
     expect((alt ?? '').length).toBeGreaterThan(20);
   }
@@ -122,7 +129,10 @@ test('the tutorial covers the whole journey with described media', async ({ page
 
 test('about page describes the local features and Christian roots', async ({ page }) => {
   await page.goto('/about');
-  await expect(page.getByText('Resolve helps you set online boundaries')).toBeVisible();
+  await expect(
+    page.getByText('Resolve is a free Christian browser extension for digital discipline'),
+  ).toBeVisible();
+  await expect(page.getByText('never a replacement for membership')).toBeVisible();
   await expect(page.getByText('Like any tool, Resolve can be bypassed.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'View my portfolio' })).toHaveAttribute(
     'href',
@@ -175,6 +185,7 @@ test('the Support page invites partners and sponsors by email', async ({ page })
 
 const PUBLIC_PAGES = [
   '/',
+  '/website-protection',
   '/downloads',
   '/tutorial',
   '/faq',
@@ -191,7 +202,7 @@ test('public pages have their own canonical URL, title, description and social p
   for (const path of PUBLIC_PAGES) {
     await page.goto(path);
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
-    expect(new URL(canonical ?? '').pathname.replace(/\/$/, '') || '/').toBe(path);
+    expect(new URL(canonical ?? '').pathname).toBe(path === '/' ? path : `${path}/`);
     expect(await page.locator('meta[property="og:url"]').getAttribute('content')).toBe(canonical);
     const description = await page.locator('meta[name="description"]').getAttribute('content');
     expect(description?.length ?? 0).toBeGreaterThan(50);
@@ -209,7 +220,7 @@ test('the sitemap lists exactly the public pages and robots.txt points to it', a
   const sitemap = await request.get('/sitemap.xml');
   expect(sitemap.status()).toBe(200);
   const locs = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-    (m) => new URL(m[1] ?? '').pathname,
+    (m) => new URL(m[1] ?? '').pathname.replace(/\/$/, '') || '/',
   );
   expect(locs).toEqual(PUBLIC_PAGES);
   const robots = await (await request.get('/robots.txt')).text();
@@ -221,8 +232,12 @@ test('the home page explains Resolve and describes it accurately in structured d
   page,
 }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('Resolve — Free Browser Extension for Healthier Online Habits');
-  await expect(page.getByText('Browse with intention')).toBeVisible();
+  await expect(page).toHaveTitle('Resolve | Free Christian Website Blocker and Browser Extension');
+  await expect(page.getByRole('heading', { name: 'Take every thought captive' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'How BantayDNS protection works' })).toHaveAttribute(
+    'href',
+    '/website-protection/',
+  );
   await expect(page.getByRole('link', { name: 'Download free' })).toHaveAttribute(
     'href',
     '/downloads/',

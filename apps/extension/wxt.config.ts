@@ -144,7 +144,7 @@ export default defineConfig({
     author: 'Jervil Angelo De Leon',
     // Shown on the browser's extensions page (Chrome allows up to 132 characters).
     description:
-      'Take every thought captive. On-device AI Blur and a Focus Mode timer with website blocking.',
+      'Free Christian browser extension with BantayDNS website blocking, on-device AI Blur, and a Focus timer. No account required.',
     permissions: [
       'declarativeNetRequest',
       'alarms',

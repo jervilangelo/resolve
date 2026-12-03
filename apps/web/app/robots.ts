@@ -9,8 +9,8 @@ import type { MetadataRoute } from 'next';
 import { publicEnv } from '@/lib/env';
 
 /**
- * Documented crawlers that collect content for AI training or AI products and say they honour
- * robots.txt. This states the owner's intent; it cannot stop a crawler that ignores it.
+ * Preserve the owner's AI crawler restrictions. Googlebot and Bingbot use the public wildcard
+ * rule below. Google-Extended controls separate uses of content by Google AI products.
  */
 const AI_CRAWLERS = [
   'GPTBot',

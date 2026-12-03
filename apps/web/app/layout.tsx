@@ -8,16 +8,15 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { BOOT_SCRIPT, BootScreen } from '@/components/boot-screen';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteNav } from '@/components/site-nav';
 import { publicEnv } from '@/lib/env';
-import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from '@/lib/seo';
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '@/lib/seo';
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
   title: {
-    default: `${SITE_NAME} — Free Browser Extension for Healthier Online Habits`,
+    default: SITE_TITLE,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -38,7 +37,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [OG_IMAGE],
   },
-  twitter: { card: 'summary_large_image', images: [OG_IMAGE.url] },
+  twitter: { card: 'summary_large_image', images: [{ url: OG_IMAGE.url, alt: OG_IMAGE.alt }] },
 };
 
 export const viewport: Viewport = {
@@ -51,11 +50,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
-      </head>
+      <head></head>
       <body className="flex min-h-dvh flex-col antialiased">
-        <BootScreen />
         <a
           href="#main"
           className="bg-primary text-primary-foreground sr-only rounded-md px-4 py-2 focus:not-sr-only focus:absolute focus:top-3 focus:left-3"

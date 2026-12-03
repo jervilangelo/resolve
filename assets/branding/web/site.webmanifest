@@ -1,7 +1,8 @@
 {
   "name": "Resolve",
   "short_name": "Resolve",
-  "description": "Free on-device AI Blur and a Focus timer.",
+  "description": "Free Christian browser extension with BantayDNS website protection, on-device AI Blur, and Focus Mode.",
+  "start_url": "/",
   "theme_color": "#0F172A",
   "background_color": "#F8FAFC",
   "display": "standalone",

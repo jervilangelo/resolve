@@ -7,13 +7,13 @@
 
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
-import { CONTACT_EMAIL } from '@/lib/site';
+import { CONTACT_EMAIL, REPOSITORY } from '@/lib/site';
 
 const COLUMNS = [
   {
     title: 'Product',
     links: [
-      { href: '/#features', label: 'Features' },
+      { href: '/website-protection', label: 'Website Protection' },
       { href: '/downloads', label: 'Download' },
       { href: '/tutorial', label: 'Tutorial' },
     ],
@@ -42,7 +42,7 @@ export function SiteFooter() {
         <div className="space-y-4">
           <Logo variant="horizontal-compact" height={24} />
           <p className="text-muted-foreground max-w-xs text-sm">
-            A free browser extension for on-device AI Blur and timed Focus sessions.
+            A free Christian browser extension for intentional browsing.
           </p>
           <a
             href={`mailto:${CONTACT_EMAIL}`}
@@ -50,6 +50,14 @@ export function SiteFooter() {
           >
             {CONTACT_EMAIL}
           </a>
+          <p>
+            <a
+              href={`https://github.com/${REPOSITORY}`}
+              className="text-sm underline-offset-4 hover:underline"
+            >
+              Resolve on GitHub
+            </a>
+          </p>
         </div>
         <nav aria-label="Site" className="contents">
           {COLUMNS.map((column) => (

@@ -8,7 +8,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { EyeOffIcon, LockIcon, TimerIcon } from '@/components/icons';
+import { EyeOffIcon, LockIcon, ShieldIcon, TimerIcon } from '@/components/icons';
 import { PageHero } from '@/components/prose-page';
 import { pageMetadata } from '@/lib/seo';
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/about',
   title: 'About Resolve',
   description:
-    'Why Resolve exists, its Christian roots, and how anyone can use it to set online boundaries.',
+    'Why Resolve helps believers take their thoughts captive and how digital discipline fits within the care of a sound local church.',
 });
 
 function Prose({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -64,9 +64,9 @@ export default function AboutPage() {
         title="About Resolve"
         intro={
           <p>
-            Resolve helps you set online boundaries with on-device AI Blur and a Focus timer. It
-            grew out of a Christian commitment to using the internet thoughtfully and is free for
-            anyone.
+            Resolve is a free Christian browser extension for digital discipline. It helps believers
+            set practical online boundaries with BantayDNS Website Protection, on-device AI Blur,
+            and a Focus timer.
           </p>
         }
       />
@@ -98,7 +98,16 @@ export default function AboutPage() {
       </div>
       <div className="mx-auto max-w-6xl space-y-6 px-5 py-14 sm:px-8">
         <h2 className="font-display text-2xl leading-tight sm:text-3xl">What Resolve does</h2>
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-3">
+          <Feature icon={<ShieldIcon width={22} height={22} />} title="Website Protection">
+            <li>Blocks listed pornography and gambling websites from installation.</li>
+            <li>Uses maintained Philippine and international domain lists.</li>
+            <li>
+              <Link href="/website-protection" className="underline underline-offset-4">
+                Learn about BantayDNS protection
+              </Link>
+            </li>
+          </Feature>
           <Feature icon={<EyeOffIcon width={22} height={22} />} title="AI Blur">
             <li>Images and supported video frames are analysed on your own device.</li>
             <li>Potentially explicit content can be blurred automatically.</li>
@@ -120,7 +129,7 @@ export default function AboutPage() {
             <ul className="text-muted-foreground mt-4 grid gap-2.5 leading-relaxed md:grid-cols-2">
               <li>Preferences and Focus sessions are stored in your browser.</li>
               <li>Image and video analysis is designed to run on your device.</li>
-              <li>Both features work without an account.</li>
+              <li>All features work without an account.</li>
               <li>
                 Read the{' '}
                 <Link href="/privacy" className="underline underline-offset-4">

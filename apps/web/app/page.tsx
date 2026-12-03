@@ -16,22 +16,31 @@ import {
   DownloadIcon,
   EyeOffIcon,
   HeartIcon,
+  ShieldIcon,
   TimerIcon,
 } from '@/components/icons';
 import { Reveal } from '@/components/landing/reveal';
 import { Button } from '@/components/ui/button';
 import { FAQ } from '@/lib/faq';
-import { PRODUCT_NAME, SITE_DESCRIPTION, SITE_NAME, absoluteUrl, pageMetadata } from '@/lib/seo';
+import { latestRelease, type LatestRelease } from '@/lib/releases';
+import {
+  PRODUCT_NAME,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  absoluteUrl,
+  pageMetadata,
+} from '@/lib/seo';
 
 export const metadata = pageMetadata({
   path: '/',
-  title: 'Resolve — Free Browser Extension for Healthier Online Habits',
+  title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   absoluteTitle: true,
 });
 
 /** Structured data that restates what the page shows: the site's name and the free extension. */
-function structuredData(): string {
+function structuredData(release: LatestRelease | null): string {
   const url = absoluteUrl('/');
   return JSON.stringify([
     {
@@ -50,12 +59,16 @@ function structuredData(): string {
       url,
       applicationCategory: 'BrowserApplication',
       operatingSystem: 'Windows, macOS, Linux, ChromeOS',
-      browserRequirements: 'Google Chrome, Microsoft Edge or Brave on a computer',
+      browserRequirements:
+        'Desktop Chrome, Edge or Brave. Firefox temporary build available with limited features.',
+      softwareVersion: release?.version,
+      featureList: ['BantayDNS website protection', 'On-device AI Blur', 'Focus Mode'],
       downloadUrl: absoluteUrl('/downloads'),
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       author: {
         '@type': 'Person',
+        '@id': 'https://jervilangelo.online/#person',
         name: 'Jervil Angelo De Leon',
         url: 'https://jervilangelo.online',
       },
@@ -74,10 +87,22 @@ const FEATURES: {
   link?: { href: string; label: string };
 }[] = [
   {
+    icon: <ShieldIcon width={22} height={22} />,
+    title: 'Website Protection',
+    text: 'BantayDNS blocks listed pornography and online gambling websites in the Philippines and around the world.',
+    points: ['Enabled by default', 'Maintained domain lists', 'Works offline with installed rules'],
+    link: { href: '/website-protection', label: 'How BantayDNS protection works' },
+  },
+  {
     icon: <EyeOffIcon width={22} height={22} />,
     title: 'AI Blur',
-    text: 'Explicit images and video frames are blurred by a model that runs in your browser.',
-    points: ['Nothing is uploaded', 'Three sensitivity levels', 'Off until you turn it on'],
+    text: 'A model on your device identifies and blurs potentially explicit images and supported video frames.',
+    points: [
+      'Media stays on your device',
+      'Three sensitivity levels',
+      'Available on Chrome, Edge and Brave',
+    ],
+    link: { href: '/tutorial#blurring', label: 'How AI Blur works' },
   },
   {
     icon: <TimerIcon width={22} height={22} />,
@@ -91,11 +116,11 @@ const FEATURES: {
 const STEPS = [
   {
     title: 'Install the extension',
-    text: 'Download it free for Chrome, Edge or Brave on a computer. Focus Mode and image blurring work right away.',
+    text: 'Download Resolve for your desktop browser. The bundled BantayDNS website protection is enabled by default.',
   },
   {
-    title: 'Turn on AI Blur',
-    text: 'Open the popup, enable AI Blur and grant access when your browser asks.',
+    title: 'Check your protection',
+    text: 'Open the popup to see the active BantayDNS dataset and adjust AI Blur sensitivity on Chromium browsers.',
   },
   {
     title: 'Start a Focus session',
@@ -107,10 +132,12 @@ const BROWSERS = [
   { id: 'chrome', name: 'Chrome' },
   { id: 'edge', name: 'Edge' },
   { id: 'brave', name: 'Brave' },
-  { id: 'firefox', name: 'Firefox (planned)' },
+  { id: 'firefox', name: 'Firefox (temporary install)' },
 ] as const;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const lookup = await latestRelease();
+  const release = lookup.state === 'ok' ? lookup.release : null;
   const faq = FAQ.flatMap((s) => s.items).filter((i) =>
     [
       'What does Resolve do?',
@@ -122,14 +149,16 @@ export default function HomePage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: structuredData(release) }}
+      />
       <Reveal />
 
       <section aria-labelledby="hero-title" className="relative overflow-hidden">
         <div className={`${WRAP} py-20 text-center sm:py-28`}>
           <div className="mx-auto max-w-3xl">
-            <h1 id="hero-title" className="rs-mask">
-              <span className="sr-only">Resolve</span>
+            <div>
               <span aria-hidden="true">
                 {(['light', 'dark'] as const).map((theme) => (
                   <Image
@@ -143,11 +172,15 @@ export default function HomePage() {
                   />
                 ))}
               </span>
-            </h1>
-            <div className="rs-after-headline">
-              <p className="mt-6 text-xl font-medium sm:text-2xl">Browse with intention</p>
+            </div>
+            <div>
+              <h1 id="hero-title" className="font-display mt-6 text-4xl leading-tight sm:text-5xl">
+                Take every thought captive
+              </h1>
               <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-lg leading-relaxed sm:text-xl">
-                Blur explicit images on your device and block distractions with a Focus timer.
+                Resolve is a free Christian browser extension for intentional browsing. Block listed
+                pornography and gambling sites, blur potentially explicit media on your device, and
+                set time aside to focus.
               </p>
               <div className="mt-10 flex flex-wrap justify-center gap-3">
                 <Button asChild size="lg" className="h-12 px-6 text-[15px]">
@@ -160,9 +193,39 @@ export default function HomePage() {
                 </Button>
               </div>
               <p className="text-muted-foreground mt-6 text-sm">
-                Free · No account required · Chrome, Edge and Brave on desktop
+                No account required · Chrome, Edge and Brave on desktop
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="mission-title" className="border-t">
+        <div className={`${WRAP} grid gap-6 py-14 lg:grid-cols-[1fr_1.7fr]`}>
+          <h2 id="mission-title" className="font-display text-3xl leading-tight">
+            Faithfulness to Christ online
+          </h2>
+          <div className="text-muted-foreground max-w-2xl space-y-4 leading-relaxed">
+            <p>
+              Resolve serves believers who want to exercise biblical self-discipline where
+              temptation can be private, persistent, and difficult to resist.
+            </p>
+            <p>
+              God gives the local church and the fellowship of believers for encouragement and care
+              (Hebrews 3:12–13, Galatians 6:1–2, James 5:16). We encourage believers to join and
+              participate faithfully in a sound local church, where pastors, elders, and fellow
+              members can know and care for them.
+            </p>
+            <p>
+              Resolve is a supporting tool. Membership, discipleship, pastoral oversight,
+              fellowship, and accountability belong in the life of the local church.
+            </p>
+            <Link
+              href="/about#purpose"
+              className="text-foreground font-medium underline underline-offset-4"
+            >
+              Why Resolve exists
+            </Link>
           </div>
         </div>
       </section>
@@ -175,11 +238,14 @@ export default function HomePage() {
         <div className={`${WRAP} py-20 sm:py-24`}>
           <div className="max-w-2xl" data-reveal>
             <h2 id="features-title" className="font-display text-3xl leading-tight sm:text-4xl">
-              AI Blur and Focus Mode
+              Website blocking, AI Blur, and Focus Mode
             </h2>
-            <p className="text-muted-foreground mt-4 text-lg">Both features run in your browser.</p>
+            <p className="text-muted-foreground mt-4 text-lg">
+              Set boundaries for the sites you visit, the media you see, and the time you spend
+              online.
+            </p>
           </div>
-          <ul className="mt-12 grid gap-5 md:grid-cols-2">
+          <ul className="mt-12 grid gap-5 md:grid-cols-3">
             {FEATURES.map((f, i) => (
               <li
                 key={f.title}
@@ -328,21 +394,6 @@ export default function HomePage() {
             </Link>
           </div>
           <FaqList items={faq} name="home-faq" />
-        </div>
-      </section>
-
-      <section aria-labelledby="update-title" className="border-t">
-        <div className={`${WRAP} py-12`}>
-          <h2 id="update-title" className="font-display text-2xl">
-            A small update on Resolve
-          </h2>
-          <p className="text-muted-foreground mt-4 max-w-2xl">
-            I started Resolve as a free side project to help fellow believers walk faithfully
-            online. I can no longer afford to keep the cloud services running, so I’ve discontinued
-            accounts and Accountability Mode. AI Blur and Focus Mode are still here and work right
-            after installation.
-          </p>
-          <p className="mt-3 max-w-2xl">Thank you for using Resolve. Soli Deo Gloria!</p>
         </div>
       </section>
 
